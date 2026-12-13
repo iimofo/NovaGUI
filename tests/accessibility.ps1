@@ -1,4 +1,4 @@
-param([Parameter(Mandatory=$true)][string]$Gallery)
+param([Parameter(Mandatory=$true)][string]$Gallery,[switch]$Physical)
 $ErrorActionPreference = 'Stop'
 Add-Type -AssemblyName UIAutomationClient, UIAutomationTypes
 $process = Start-Process -FilePath $Gallery -ArgumentList '--uia' -PassThru
@@ -27,6 +27,25 @@ try {
     if ((Find-NovaWidget 'Locked').Current.IsEnabled) { throw 'Disabled state' }
     $toggle = (Find-NovaWidget 'Live sync').GetCurrentPattern([System.Windows.Automation.TogglePattern]::Pattern)
     $toggle.Current.ToggleState | Out-Host
+    $live = Find-NovaWidget 'Live sync'
+    $live.SetFocus()
+    Start-Sleep -Milliseconds 250
+    if (!$live.Current.HasKeyboardFocus) { throw 'Keyboard focus' }
+    if ($Physical) {
+        'Press Space once with the Gallery active'
+        for ($i=0;$i -lt 240 -and $toggle.Current.ToggleState -ne 'Off';++$i) { Start-Sleep -Milliseconds 250 }
+        if ($toggle.Current.ToggleState -ne 'Off') { throw 'No toggle observed' }
+        'Manual toggle observed'
+        return
+    }
+    Add-Type -TypeDefinition 'using System; using System.Runtime.InteropServices; public class NovaKeys { [DllImport("user32.dll")] public static extern bool PostMessageW(IntPtr window, uint msg, int key, uint flags); }'
+    [NovaKeys]::PostMessageW($process.MainWindowHandle,256,32,0x390001) | Out-Null
+    [NovaKeys]::PostMessageW($process.MainWindowHandle,257,32,3224961025) | Out-Null
+    Start-Sleep -Milliseconds 250
+    if ($toggle.Current.ToggleState -ne 'Off') { throw 'Posted Space activation' }
+    $toggle.Toggle()
+    Start-Sleep -Milliseconds 220
+    if ($toggle.Current.ToggleState -ne 'On') { throw 'Toggle on' }
     $toggle.Toggle()
     Start-Sleep -Milliseconds 220
     if ($toggle.Current.ToggleState -ne 'Off') { throw 'Toggle' }
