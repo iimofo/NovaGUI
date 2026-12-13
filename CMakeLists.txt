@@ -89,7 +89,7 @@ add_custom_command(OUTPUT "${novagui_font_source}"
     VERBATIM
 )
 
-add_library(novagui STATIC novagui/typography.cpp novagui/unicode.cpp novagui/input.cpp novagui/renderer.cpp
+add_library(novagui STATIC novagui/layout.cpp novagui/typography.cpp novagui/unicode.cpp novagui/input.cpp novagui/renderer.cpp
     novagui/renderer_gl.cpp "${novagui_font_source}")
 add_library(NovaGUI::NovaGUI ALIAS novagui)
 target_include_directories(novagui PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}")
@@ -115,6 +115,8 @@ if(NOVAGUI_BUILD_DEMO)
 endif()
 
 if(NOVAGUI_BUILD_SHOWCASE)
+    add_executable(novagui_layout_showcase examples/layout_showcase.cpp)
+    target_link_libraries(novagui_layout_showcase PRIVATE NovaGUI::NovaGUI)
     add_executable(novagui_showcase examples/renderer_showcase.cpp)
     target_link_libraries(novagui_showcase PRIVATE NovaGUI::NovaGUI)
     add_executable(novagui_unicode_showcase examples/unicode_showcase.cpp)

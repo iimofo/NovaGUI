@@ -16,3 +16,9 @@ if(NOVAGUI_TEST_GRAPHICS)
     set_tests_properties(novagui.graphics_core novagui.graphics_legacy PROPERTIES
         TIMEOUT 20 WORKING_DIRECTORY "${PROJECT_SOURCE_DIR}")
 endif()
+
+add_executable(novagui_layout_test layout.cpp)
+target_link_libraries(novagui_layout_test PRIVATE NovaGUI::NovaGUI)
+add_test(NAME novagui.layout COMMAND novagui_layout_test)
+add_executable(novagui_layout_benchmark layout_benchmark.cpp)
+target_link_libraries(novagui_layout_benchmark PRIVATE NovaGUI::NovaGUI)

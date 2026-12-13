@@ -16,6 +16,7 @@
 
 #include <GLFW/glfw3.h>
 
+#include "novagui/layout.h"
 #include "novagui/typography.h"
 #include "novagui/detail/draw_list.h"
 #include "novagui/detail/input_router.h"

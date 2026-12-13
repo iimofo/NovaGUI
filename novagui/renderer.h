@@ -1,5 +1,6 @@
 #pragma once
 
+#include "geometry.h"
 #include <cstddef>
 #include <memory>
 #include <span>
@@ -12,8 +13,6 @@ struct Color {
     void apply() const;
 };
 
-struct Point { float x, y; };
-struct Rect { float x, y, width, height; };
 enum class RendererBackend { Automatic, Core, Legacy };
 
 struct RendererStats {

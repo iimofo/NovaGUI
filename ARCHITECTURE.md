@@ -18,10 +18,20 @@ NovaGUI provides immediate-mode widgets. Applications own widget values and call
 | `renderer_gl.cpp` | OpenGL devices, shaders, streaming buffers, texture lifetimes and GPU timer queries |
 | `images.inl` | Texture upload, file decoding, checkerboard fallback and image drawing |
 | `widgets.inl` | Controls, tabs, lists and dropdowns |
-| `layout.inl` | Cursor-based layout and layout wrappers |
+| `layout.inl` | Cursor-based layout, scoped clips, panels and interaction adapters |
 | `menus.inl`, `dialogs.inl` | Overlay drawing and interaction |
 
 The implementation fragments are included from `tinygui.h`. Link the CMake target `NovaGUI::NovaGUI` for the compiled typography engine and its dependencies.
+
+## Phase 4 responsive layout
+
+`novagui/geometry.h` shares logical rectangles, points and the leading-edge convention. `novagui/layout.h` and `layout.cpp` depend only on geometry and the standard library. A caller retains a tree and addresses nodes by insertion ID. Adding nodes may invalidate references. Keep IDs between frames. The root fills the supplied viewport.
+
+1. Measurement visits active children before their parents. Leaves take intrinsic dimensions supplied by the caller, for example from `measureText`. Auto sizes include padding and in-flow child margins and gaps. Grid rows take the tallest measured child in each row. Absolute children contribute no flow space. Percentage and weight dimensions use natural content until the parent has a definite size.
+2. Arrangement resolves percentage units in the parent content box (in grids, the cell width), then distributes remaining main-axis space by weight or grow. Shrink uses the shrink factor times the base size. Items reaching bounds stop participating. Set shrink explicitly for flexible fixed sizes. Align with horizontal or vertical on the cross axis and justify on the parent main axis. Aspect is width divided by height. Explicit constraints can take precedence over a ratio. Grids use equal-width columns and content-height rows. Flex is a single horizontal line. Columns support the same distribution vertically.
+3. The logical start and end insets, relative x offsets and absolute positions resolve through `leadingX`. Positive x moves toward the trailing edge. Relative offsets preserve flow reservations. Explicit offsets or visible overflow can intentionally overlap. Clip and Scroll intersect descendants with the padded content box. Vertical scrolling translates bounds before clip intersection. Box hit tests use half-open visible rectangles. `painted()` lists visible nodes in painter order. The renderer converts logical clips to scissor pixels.
+4. A split takes two children, sidebar first. Its gap is the drag target. The stored width and logical dock side survive resizing. Tabs expose one child by index. A collapsed group keeps only its first child. Submit scroll handlers inside out. The input helpers reuse existing focus and capture. Save and restore serialize mutable state by unique nonzero keys in a versioned text stream. Rebuild the topology and styles in the application. Restore validates records before applying them and ignores unknown keys.
+5. Style changes invalidate the node and its measured ancestor chain. Pure scroll, direction and viewport changes reuse intrinsic measurements. Identical inputs skip both passes. A changed layout arranges the active tree, even when painting is culled. For long fixed-pitch lists set intrinsic height to count times pitch and draw only the half-open range from `visibleRows`. See [Phase 4 validation](PHASE4.md).
 
 ## Typography
 
@@ -92,7 +102,7 @@ asynchronous results once. Registration and events are window-thread-only.
 
 Paragraph direction (`Auto`, `LTR`, `RTL`) is independent of UI layout
 direction. `LayoutDirection` and `leadingX` establish the leading-edge
-coordinate convention for Phase 4. This phase does not mirror widget layouts.
+coordinate convention used by Phase 4.
 
 ### Windows IME investigation
 

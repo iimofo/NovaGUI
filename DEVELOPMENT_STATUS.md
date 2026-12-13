@@ -2,14 +2,14 @@
 
 ## Resume here
 
-Phase 3 is accepted on Windows 11. This file is part of the local Phase 3 checkpoint on `development/v2`. Phase 4 is planning only. Keep changes local unless the owner explicitly authorizes publication. Read [AGENTS.md](AGENTS.md) before editing, and use [ARCHITECTURE.md](ARCHITECTURE.md), [ROADMAP.md](ROADMAP.md), and [CHANGELOG.md](CHANGELOG.md) for design decisions, planned work, and release history.
+Phase 4 is implemented and tested locally on Windows 11 on `development/v2`. See [the technical report](PHASE4.md) for measurements, screenshots and remaining limitations. Phase 3 remains the preceding accepted checkpoint. Keep changes local unless the owner explicitly authorizes publication. Read [AGENTS.md](AGENTS.md) before editing, and use [ARCHITECTURE.md](ARCHITECTURE.md), [ROADMAP.md](ROADMAP.md), and [CHANGELOG.md](CHANGELOG.md) for design decisions, planned work, and release history.
 
 | Checkpoint | Scope |
 | --- | --- |
 | `7982d6d` | Original TinyGUI demo baseline |
 | `4c6c532` | Foundation and modern typography |
 | `0b63909` | Phase 2 renderer, accepted on Windows |
-| Commit introducing this file | Phase 3 Unicode and input, accepted on Windows |
+| Phase 3 checkpoint | Phase 3 Unicode and input, accepted on Windows |
 
 ## Completed work
 
@@ -18,6 +18,8 @@ Phase 3 is accepted on Windows 11. This file is part of the local Phase 3 checkp
 - **Phase 2 renderer.** Renderer-independent indexed draw lists, preferred OpenGL 3.3 Core with GLSL and VAO/VBO/EBO batching, selectable OpenGL Legacy fallback, RAII image and atlas textures, DPI-aware nested clipping, ordered overlays, antialiased primitives, profiling, and a showcase and benchmark. The Windows Release benchmark at 10,000 widgets measured 18.898 ms Core and 53.611 ms Legacy on the RTX 3060. The full methodology and results are in the architecture record.
 - **Phase 3 text.** Dynamic UTF-8, UAX #29 grapheme boundaries, UAX #9 paragraph and visual line runs, Arabic joining and mixed direction, script-aware font fallback, single- and multiline editing, wrapping and scrolling, selection, undo/redo, clipboard, masking, read-only mode, and validation and grapheme limits.
 - **Phase 3 input.** Stable instance or explicit widget IDs, queued events, keyboard focus and Tab traversal, pointer capture, overlay priority and event consumption, and one-shot dialog results. Windows MCP visually verified Arabic and mixed-direction text, Russian, Chinese, Japanese and Korean samples, RTL selection, and popup/modal behavior in the Unicode showcase.
+
+- **Phase 4.** Two-pass layout, constraints, scrolling, docking, state restoration, RTL placement, virtualization, layout showcase and benchmark.
 
 ## Architecture and entry points
 
@@ -28,6 +30,7 @@ Phase 3 is accepted on Windows 11. This file is part of the local Phase 3 checkp
 | Text shaping and rasterization | `novagui/typography.h`, `typography.cpp`, and `unicode.cpp`. Paragraph and line runs feed HarfBuzz, then FreeType and the shared atlas. Glyph geometry and caret positions use logical pixels. |
 | Input and focus | `novagui/input.h`, `input.cpp`, and `detail/input_router.h`. The router queues GLFW events, assigns them to widget IDs using previous-frame registrations, and drops stale IDs. Caller-owned widget state stays outside the router. |
 | Editing and controls | `detail/text_widget.inl`, `text_edit.inl`, `widgets.inl`, `menus.inl`, and `dialogs.inl` under `novagui/`. |
+| Layout | `novagui/geometry.h`, `layout.h`, `layout.cpp`, `detail/layout.inl` and `examples/layout_showcase.cpp`. |
 | Executables and tests | `main.cpp`, `examples/renderer_showcase.cpp`, `examples/unicode_showcase.cpp`, and `tests/`. |
 
 NovaGUI is a single-window immediate-mode framework. Initialize GLFW and use NovaGUI on the owning thread. Run `pollEvents → beginFrame → widgets → endFrame`, then call `shutdown()`. The three-argument `init` prefers Core and falls back to Legacy. Pass `RendererBackend::Core` or `RendererBackend::Legacy` to the four-argument overload to require a specific backend.
@@ -63,7 +66,7 @@ foreach ($config in 'Debug', 'Release') {
 
 Omit `-G Ninja` to use the platform's default generator. With a multi-config generator, use `cmake --build <dir> --config Debug` and `ctest --test-dir <dir> -C Debug --output-on-failure`, then repeat for Release. Turn `NOVAGUI_TEST_GRAPHICS` off on a headless machine. The foundation and isolated clipboard tests remain available.
 
-Top-level builds include `novagui_demo`, `novagui_showcase`, and `novagui_unicode_showcase`. Run the original demo from the executable directory so it finds its staged images. Run `novagui_showcase --benchmark` to benchmark both renderers, or pass `--core` or `--legacy` to select one. The Unicode showcase accepts `--legacy`, `--selection`, and `--modal`.
+Top-level builds include `novagui_demo`, `novagui_showcase`, `novagui_unicode_showcase`, and `novagui_layout_showcase`. With tests enabled, run `novagui_layout_benchmark` for CPU and storage measurements. Run the original demo from the executable directory so it finds its staged images. Run `novagui_showcase --benchmark` to benchmark both renderers, or pass `--core` or `--legacy` to select one. The Unicode showcase accepts `--legacy`, `--selection`, and `--modal`.
 
 The accepted Windows builds used workspace-local LLVM-MinGW Clang 21.1.4, CMake 3.31.8, and Ninja 1.12.1. If these ignored directories still exist, `.phase1/` has the portable tools and `build/unicode-debug` and `build/unicode-release` have the configured trees. The accepted Release executables are in `build/unicode-release/final`. These paths are conveniences. A fresh checkout can use the commands above.
 
@@ -75,6 +78,9 @@ The accepted Windows builds used workspace-local LLVM-MinGW Clang 21.1.4, CMake 
 | `novagui.clipboard` | Pass | Pass |
 | `novagui.graphics_core` | Pass | Pass |
 | `novagui.graphics_legacy` | Pass | Pass |
+| `novagui.layout` | Pass | Pass |
+
+The five rows above were verified for Phase 4. The following notes describe Phase 3.
 
 The additional HarfBuzz OpenType fixture check passed in both configurations. Desktop runs used GLFW 3.4, NVIDIA driver 617.42, and 125% scaling. Native context versions were OpenGL 3.3 Core and OpenGL 4.6 compatibility. The automated clipboard test uses GLFW's in-memory Null backend. A Windows MCP capture separately shows mixed-direction text pasted into the live multiline editor. The outside-popup click was observed to dismiss the popup without activating the underlying clear button.
 
@@ -90,4 +96,4 @@ Local screenshot artifacts are under `build/unicode-release/`: `unicode-showcase
 
 ## Next objectives
 
-When Phase 4 is explicitly authorized, mirror widget layout using `LayoutDirection` and `leadingX` while keeping paragraph direction independent. Follow with accessibility semantics, native IME composition and candidate positioning, expanded Unicode conformance coverage, and native graphics/input/clipboard validation on Linux and macOS. Keep both renderers and the shared atlas covered while making those changes.
+Review the Phase 4 limitations and validate the layout on additional platforms. Keep the next phase separate until authorized.

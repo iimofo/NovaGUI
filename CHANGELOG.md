@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased — NovaGUI 2.0 Phase 4
+
+- Added an opt-in two-pass logical layout tree with stacks, flex distribution, grids, constraints, positioning, mirrored geometry, culling and fixed-pitch list virtualization.
+- Added clipped panels, group boxes, vertical scrolling, draggable split sidebars, collapse and tab controls, logical docking and keyed state persistence.
+- Added the Core Layout Showcase, standalone CPU and storage benchmark, layout tests and clipped-input graphics checks. Existing cursor layout and widget APIs remain available.
+
 ## Unreleased — NovaGUI 2.0 Phase 3
 
 - Added UAX #29 grapheme segmentation, UAX #9 bidirectional runs, and installed-font fallback for multilingual shaping.

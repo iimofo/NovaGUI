@@ -4,6 +4,33 @@ A powerful, easy-to-use C++ GUI library for building desktop applications with m
 
 ![image](ssc.png)
 
+## Responsive layouts
+
+Build `novagui_layout_showcase` with the default showcase option. Drag the divider to resize the sidebar. Drag the Deployments heading to either side or click it to switch sides. Scroll the deployment list, narrow the window, collapse Key metrics, select Latency and switch RTL on. Save and Restore use `nova-layout.txt` in the working directory. Values in the dashboard are illustrative.
+
+```cpp
+#include "tinygui.h"
+
+tinygui::layout::Tree dashboard;
+void setup() {
+    using namespace tinygui::layout;
+    Style row;
+    row.mode = Mode::Flex;
+    row.padding = all(16);
+    row.gap = 12;
+    dashboard.set(root, row);
+    Style sidebar;
+    sidebar.width = percent(25);
+    sidebar.minWidth = 140;
+    dashboard.add(root, sidebar);
+    Style content;
+    content.width = weight();
+    dashboard.add(root, content);
+}
+```
+
+Call `setup()` once. Each frame call `dashboard.layout({0, 0, width, height}, direction)` with logical dimensions and a `tinygui::LayoutDirection`. Keep the IDs returned by `add` and use `dashboard[id].bounds` to position controls. A `tinygui::layout::Clip` scoped to the box clips drawing and widget events. The existing cursor API is unchanged. See the [layout architecture](ARCHITECTURE.md#phase-4-responsive-layout) and [technical report](PHASE4.md).
+
 ## ✨ Features
 
 ### 🎨 **Core Widgets**

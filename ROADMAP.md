@@ -25,10 +25,8 @@ identities, focus traversal, capture, prioritized event routing, reliable
 dialog results, and the Unicode and Input Showcase. Windows IME preedit
 and candidate placement were investigated and remain future work.
 
-## Phase 4 planning
+## Phase 4 — Responsive layout
 
-Build mirrored widget layout over explicit leading and trailing
-coordinates and keep layout direction separate from paragraph direction.
-Add accessibility semantics, full line-break conformance coverage, and a
-platform adapter for IME preedit and candidate placement. Exercise native
-Linux and macOS graphics, input and clipboard paths.
+The opt-in layout tree, stack and flex distribution, grids, mirrored placement, scroll and split controls, dock persistence, virtual rows, dashboard and benchmarks are implemented locally on Windows. See [Phase 4 validation](PHASE4.md).
+
+Open layout work includes variable-height virtualization, wrapping flex lines, grid spans and floating or multi-zone docks. Native Linux, macOS and MSVC validation remains open. Accessibility, expanded line breaking and native IME composition remain separate future work.

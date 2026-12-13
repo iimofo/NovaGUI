@@ -42,6 +42,20 @@ int main(int argc, char** argv) {
     const float densityX = pixelWidth / logicalWidth;
     const float densityY = pixelHeight / logicalHeight;
     std::printf("Font: %s; framebuffer density: %.2fx%.2f\n", fontFamily(), densityX, densityY);
+    layout::Box clippedPanel;
+    clippedPanel.bounds = {100, 100, 80, 80};
+    clippedPanel.clip = {120, 100, 60, 50};
+    {
+        layout::Clip scope(clippedPanel);
+        press(110, 120);
+        ok &= check(!layout::pressed(920, clippedPanel), "Invisible layout area accepted input");
+        press(120, 120);
+        ok &= check(layout::pressed(920, clippedPanel), "Visible layout area rejected input");
+        ok &= check(!layout::pressed(920, clippedPanel), "Layout press delivered twice");
+        ctx.mouseDown = ctx.mousePressed = false;
+        ctx.inputRouter.syntheticConsumed = false;
+        focusWidget(0);
+    }
     drawRect(0, 0, 200, 65, COLOR_BLACK);
     label(8, 8, "Grayscale coverage", HEADING_FONT, COLOR_WHITE);
     pushClip(230, 10, 50, 50);
