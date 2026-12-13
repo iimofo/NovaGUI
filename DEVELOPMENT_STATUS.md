@@ -2,14 +2,18 @@
 
 ## Resume here
 
-Phase 4 is implemented and tested locally on Windows 11 on `development/v2`. See [the technical report](PHASE4.md) for measurements, screenshots and remaining limitations. Phase 3 remains the preceding accepted checkpoint. Keep changes local unless the owner explicitly authorizes publication. Read [AGENTS.md](AGENTS.md) before editing, and use [ARCHITECTURE.md](ARCHITECTURE.md), [ROADMAP.md](ROADMAP.md), and [CHANGELOG.md](CHANGELOG.md) for design decisions, planned work, and release history.
+Phase 5 is implemented locally on `development/v2`. See [PHASE5.md](PHASE5.md) for the Windows test record, screenshots, benchmark methodology and limitations. Phase 4 was verified and checkpointed before implementation. Keep changes local unless the owner explicitly authorizes publication. Read [AGENTS.md](AGENTS.md) before editing, and use [ARCHITECTURE.md](ARCHITECTURE.md), [ROADMAP.md](ROADMAP.md), and [CHANGELOG.md](CHANGELOG.md) for design decisions, planned work, and release history.
 
 | Checkpoint | Scope |
 | --- | --- |
 | `7982d6d` | Original TinyGUI demo baseline |
 | `4c6c532` | Foundation and modern typography |
 | `0b63909` | Phase 2 renderer, accepted on Windows |
-| Phase 3 checkpoint | Phase 3 Unicode and input, accepted on Windows |
+| `a15a951` | Phase 3 Unicode and input, accepted on Windows |
+| `f7ca38c` | Phase 4 layout and dashboard |
+| `8954b96` | Phase 5 design, animation and platform adapters |
+| `0cc1f99` | Phase 5 widget kit, models and overlays |
+| `2b9a4f7` | Phase 5 charts, gallery, benchmarks and regression tests |
 
 ## Completed work
 
@@ -21,6 +25,8 @@ Phase 4 is implemented and tested locally on Windows 11 on `development/v2`. See
 
 - **Phase 4.** Two-pass layout, constraints, scrolling, docking, state restoration, RTL placement, virtualization, layout showcase and benchmark.
 
+- **Phase 5.** Reusable themed widget kit, native charts, virtual data views, dialogs, transitions, icons and an interactive gallery with diagnostics.
+
 ## Architecture and entry points
 
 | Area | Where to work |
@@ -31,6 +37,7 @@ Phase 4 is implemented and tested locally on Windows 11 on `development/v2`. See
 | Input and focus | `novagui/input.h`, `input.cpp`, and `detail/input_router.h`. The router queues GLFW events, assigns them to widget IDs using previous-frame registrations, and drops stale IDs. Caller-owned widget state stays outside the router. |
 | Editing and controls | `detail/text_widget.inl`, `text_edit.inl`, `widgets.inl`, `menus.inl`, and `dialogs.inl` under `novagui/`. |
 | Layout | `novagui/geometry.h`, `layout.h`, `layout.cpp`, `detail/layout.inl` and `examples/layout_showcase.cpp`. |
+| Widget library | `novagui/design.h`, `design.cpp`, `platform.cpp`, `models.h`, `ui.h`, and `detail/{controls,navigation,data,charts}.inl`. |
 | Executables and tests | `main.cpp`, `examples/renderer_showcase.cpp`, `examples/unicode_showcase.cpp`, and `tests/`. |
 
 NovaGUI is a single-window immediate-mode framework. Initialize GLFW and use NovaGUI on the owning thread. Run `pollEvents → beginFrame → widgets → endFrame`, then call `shutdown()`. The three-argument `init` prefers Core and falls back to Legacy. Pass `RendererBackend::Core` or `RendererBackend::Legacy` to the four-argument overload to require a specific backend.
@@ -66,7 +73,7 @@ foreach ($config in 'Debug', 'Release') {
 
 Omit `-G Ninja` to use the platform's default generator. With a multi-config generator, use `cmake --build <dir> --config Debug` and `ctest --test-dir <dir> -C Debug --output-on-failure`, then repeat for Release. Turn `NOVAGUI_TEST_GRAPHICS` off on a headless machine. The foundation and isolated clipboard tests remain available.
 
-Top-level builds include `novagui_demo`, `novagui_showcase`, `novagui_unicode_showcase`, and `novagui_layout_showcase`. With tests enabled, run `novagui_layout_benchmark` for CPU and storage measurements. Run the original demo from the executable directory so it finds its staged images. Run `novagui_showcase --benchmark` to benchmark both renderers, or pass `--core` or `--legacy` to select one. The Unicode showcase accepts `--legacy`, `--selection`, and `--modal`.
+Top-level builds include `novagui_demo`, `novagui_showcase`, `novagui_unicode_showcase`, `novagui_layout_showcase`, and `novagui_widget_gallery`. The widget gallery accepts `--legacy` and `--benchmark`. With tests enabled, run `novagui_layout_benchmark` for CPU and storage measurements. Run the original demo from the executable directory so it finds its staged images. Run `novagui_showcase --benchmark` to benchmark both renderers, or pass `--core` or `--legacy` to select one. The Unicode showcase accepts `--legacy`, `--selection`, and `--modal`.
 
 The accepted Windows builds used workspace-local LLVM-MinGW Clang 21.1.4, CMake 3.31.8, and Ninja 1.12.1. If these ignored directories still exist, `.phase1/` has the portable tools and `build/unicode-debug` and `build/unicode-release` have the configured trees. The accepted Release executables are in `build/unicode-release/final`. These paths are conveniences. A fresh checkout can use the commands above.
 
@@ -79,8 +86,11 @@ The accepted Windows builds used workspace-local LLVM-MinGW Clang 21.1.4, CMake 
 | `novagui.graphics_core` | Pass | Pass |
 | `novagui.graphics_legacy` | Pass | Pass |
 | `novagui.layout` | Pass | Pass |
+| `novagui.widgets` | Pass | Pass |
+| `novagui.widgets_core` | Pass | Pass |
+| `novagui.widgets_legacy` | Pass | Pass |
 
-The five rows above were verified for Phase 4. The following notes describe Phase 3.
+The eight cases above were verified on Windows for Phase 5. The following notes describe Phase 3.
 
 The additional HarfBuzz OpenType fixture check passed in both configurations. Desktop runs used GLFW 3.4, NVIDIA driver 617.42, and 125% scaling. Native context versions were OpenGL 3.3 Core and OpenGL 4.6 compatibility. The automated clipboard test uses GLFW's in-memory Null backend. A Windows MCP capture separately shows mixed-direction text pasted into the live multiline editor. The outside-popup click was observed to dismiss the popup without activating the underlying clear button.
 
@@ -96,4 +106,4 @@ Local screenshot artifacts are under `build/unicode-release/`: `unicode-showcase
 
 ## Next objectives
 
-Review the Phase 4 limitations and validate the layout on additional platforms. Keep the next phase separate until authorized.
+Review the Phase 5 validation record. Windows system themes and COM file choosers are platform-specific. The other platforms still need native adapters and execution. Phase 6 has not started.

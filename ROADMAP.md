@@ -30,3 +30,9 @@ and candidate placement were investigated and remain future work.
 The opt-in layout tree, stack and flex distribution, grids, mirrored placement, scroll and split controls, dock persistence, virtual rows, dashboard and benchmarks are implemented locally on Windows. See [Phase 4 validation](PHASE4.md).
 
 Open layout work includes variable-height virtualization, wrapping flex lines, grid spans and floating or multi-zone docks. Native Linux, macOS and MSVC validation remains open. Accessibility, expanded line breaking and native IME composition remain separate future work.
+
+## Phase 5 — Professional widgets and design system
+
+The opt-in design system, controls, navigation, virtualized views, charts, notifications, Windows choosers and gallery have local Windows builds. See [the report](PHASE5.md) for boundaries and evidence.
+
+For future planning, prioritize cross-platform validation, accessibility semantics, IME support and asynchronous model queries. Phase 6 has not started.

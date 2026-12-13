@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased — NovaGUI 2.0 Phase 5
+
+- Added the opt-in `tinygui::ui::Kit`, light, dark, system and high-contrast presets, JSON profile exchange, vector icons and reduced-motion transitions.
+- Added themed inputs, navigation, command search, data views, indicators, native charts, popups, notifications and custom modal content.
+- Added Windows file and folder choosers and a status result for unsupported platforms.
+- Added `novagui_widget_gallery`, table and gallery benchmarks, routed widget tests and framebuffer regression fixtures for both renderers. Existing widget entry points remain available.
+
 ## Unreleased — NovaGUI 2.0 Phase 4
 
 - Added an opt-in two-pass logical layout tree with stacks, flex distribution, grids, constraints, positioning, mirrored geometry, culling and fixed-pitch list virtualization.

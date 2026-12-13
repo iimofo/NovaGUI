@@ -23,6 +23,15 @@ NovaGUI provides immediate-mode widgets. Applications own widget values and call
 
 The implementation fragments are included from `tinygui.h`. Link the CMake target `NovaGUI::NovaGUI` for the compiled typography engine and its dependencies.
 
+## Phase 5 design and widgets
+
+- `novagui/design.h` and `design.cpp` define semantic colors, font sizes, geometry, theme profiles, easing and time-based transitions. `platform.cpp` isolates Windows app-theme lookup and COM file choosers. Theme JSON uses a flat, version-independent set of numeric properties, including dotted RGBA channels and 0 or 1 for reduced motion. Import validates into a temporary copy. Unknown or duplicate keys fail. The active profile remains unchanged on failure.
+- `novagui/ui.h` exposes `tinygui::ui::Kit` through `tinygui.h`. Applications retain the kit, set direction independently of paragraph direction and supply monotonic seconds once per frame. Hover transitions expire after inactivity. Collapsing content uses a paint and hit clip. Widgets do not rebuild the layout tree for hover effects.
+- `detail/controls.inl`, `navigation.inl` and `data.inl` implement the public methods. The Phase 3 router keeps focus, capture and layer ownership. Right-button presses enter the context-menu path. Custom modal ownership persists across frames. Submit the active modal every frame, including when its opener is hidden, and close it with `closeModal()`. Popup menus use one focus owner and a keyboard cursor. The text editor takes an optional palette through the new internal rendering path. The legacy calls and style defaults are unchanged.
+- `models.h` separates data ownership from table state. Callers keep headers and returned UTF-8 string views valid. Retain the model or supply a stable identity for recreated views. Increment revision when content, column metadata or ordering changes. Revision changes clear positional selection. Unfiltered unsorted rows map directly to source indices. Sorting and filtering rebuild an index on demand. The table uses Phase 4 visible ranges. Trees use pre-order nodes with depth starting at zero.
+- `detail/charts.inl` consumes spans of finite points. Draw recording bounds geometry by display width or height, with one bounds scan per frame. Shared-edge mesh triangles avoid internal antialiasing seams in translucent areas and radial plots. Both backends use the same draw lists. Icons use original vector geometry in logical units.
+- [Phase 5 validation](PHASE5.md) describes the widget tests, screenshot baselines, performance protocol and remaining limits.
+
 ## Phase 4 responsive layout
 
 `novagui/geometry.h` shares logical rectangles, points and the leading-edge convention. `novagui/layout.h` and `layout.cpp` depend only on geometry and the standard library. A caller retains a tree and addresses nodes by insertion ID. Adding nodes may invalidate references. Keep IDs between frames. The root fills the supplied viewport.

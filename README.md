@@ -4,6 +4,28 @@ A powerful, easy-to-use C++ GUI library for building desktop applications with m
 
 ![image](ssc.png)
 
+## Widget Gallery
+
+Build `novagui_widget_gallery` with the default showcase option. Run with `--legacy` to select the compatibility backend or `--benchmark` for startup, full gallery and virtualized table measurements. Search for a component, use Tab and Shift+Tab to move focus, and activate buttons with Enter or Space. Arrow keys adjust values and Escape closes menus and dialogs. Try the Appearance page to customize accent, motion, radius and borders. Import and Export use `theme.json` in the working directory.
+
+```cpp
+#include "tinygui.h"
+
+struct Preferences {
+    tinygui::ui::Kit ui;
+    bool sync = true;
+    float volume = 0.75f;
+
+    void draw(double seconds) {
+        ui.begin(seconds);
+        ui.toggle(tinygui::widgetId("sync"), {24, 24, 200, 36}, "Sync", sync);
+        ui.slider(tinygui::widgetId("volume"), {24, 80, 200, 36}, volume);
+    }
+};
+```
+
+Keep the instance between frames. Call `draw(glfwGetTime())` between `beginFrame()` and `endFrame()`. Use stable, distinct IDs and logical rectangles from Phase 4. Assign `ui.theme = tinygui::ui::preset(tinygui::ui::Scheme::Dark)` to switch themes. See [Phase 5](PHASE5.md) for the widget catalog, benchmark results and platform limitations.
+
 ## Responsive layouts
 
 Build `novagui_layout_showcase` with the default showcase option. Drag the divider to resize the sidebar. Drag the Deployments heading to either side or click it to switch sides. Scroll the deployment list, narrow the window, collapse Key metrics, select Latency and switch RTL on. Save and Restore use `nova-layout.txt` in the working directory. Values in the dashboard are illustrative.
