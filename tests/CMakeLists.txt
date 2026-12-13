@@ -46,3 +46,7 @@ if(WIN32 AND NOVAGUI_TEST_GRAPHICS)
     add_test(NAME novagui.dialogs COMMAND novagui_dialog_test)
     set_tests_properties(novagui.dialogs PROPERTIES RUN_SERIAL TRUE TIMEOUT 40)
 endif()
+
+add_executable(novagui_semantic_test semantics.cpp)
+target_link_libraries(novagui_semantic_test PRIVATE NovaGUI::NovaGUI)
+add_test(NAME novagui.semantics COMMAND novagui_semantic_test)
