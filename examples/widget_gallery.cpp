@@ -86,6 +86,7 @@ struct Gallery {
     std::vector<std::string_view> tabNames = {"Files", "History", "Details"};
     Dataset data{10000};
     Table table, list;
+    AsyncQuery tableQuery;
     TreeView treeView;
     Kit::ChartCursor cursors[8];
     RendererStats stats;
@@ -401,7 +402,7 @@ struct Gallery {
                 ui.card(area);
                 area = inset(area, 14);
                 ui.search(band(area, 0), filter);
-                ui.table(420, band(area, 48, area.height - 48), data.model, table, filter.text);
+                ui.table(420, band(area, 48, area.height - 48), data.model, table, filter.text,{},true,&tableQuery);
             } else
                 for (int i = 0; i < 4; ++i) {
                     auto &box = tree[grid + i + 1];

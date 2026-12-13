@@ -9,6 +9,8 @@
 #include <string>
 #include <string_view>
 #include <vector>
+#include <stop_token>
+#include <memory>
 namespace tinygui::ui {
 inline bool matchesText(std::string_view value, std::string_view query) {
     return query.empty() || std::search(value.begin(), value.end(), query.begin(), query.end(),
@@ -39,7 +41,12 @@ struct Table {
         descending = column == col ? !descending : false;
         column = col;
     }
-    void refresh(const Model &m, std::string_view filter = {}) {
+    void refresh(const Model &m, std::string_view filter = {}) { build(m, filter, {}); }
+
+  private:
+    friend class AsyncQuery;
+    struct Cancelled {};
+    void build(const Model &m, std::string_view filter, std::stop_token stop) {
         if (column >= int(m.headers.size()))
             column = -1;
         const void *owner = m.identity ? m.identity : &m;
@@ -61,6 +68,8 @@ struct Table {
         if (!indexed)
             return;
         for (size_t i = 0; i < m.rows; ++i) {
+            if (stop.stop_requested())
+                throw Cancelled{};
             bool match = query.empty();
             for (size_t j = 0; !match && j < m.headers.size(); ++j)
                 match = matchesText(m.cell(i, j), query);
@@ -69,11 +78,15 @@ struct Table {
         }
         if (column >= 0)
             std::stable_sort(order.begin(), order.end(), [&](size_t a, size_t b) {
+                if (stop.stop_requested())
+                    throw Cancelled{};
                 if (descending)
                     std::swap(a, b);
                 return m.less ? m.less(a, b, column) : m.cell(a, column) < m.cell(b, column);
             });
     }
+
+  public:
     size_t count() const { return indexed ? order.size() : rows; }
     size_t row(size_t i) const { return indexed ? order.at(i) : i; }
     void select(size_t index, bool additive = false, bool range = false) {
@@ -96,6 +109,19 @@ struct Table {
     int sorted = -1;
     bool reverse = false, indexed = false;
     std::string query;
+};
+// Keep referenced data immutable and alive until this object is destroyed.
+// A new request supersedes both the running job and any queued result.
+class AsyncQuery {
+    struct Impl;
+    std::unique_ptr<Impl> impl;
+
+  public:
+    AsyncQuery();
+    ~AsyncQuery();
+    bool refresh(Table &, const Model &, std::string_view filter = {});
+    void cancel();
+    bool busy() const;
 };
 struct TreeNode {
     std::string_view label;

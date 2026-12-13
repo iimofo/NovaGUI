@@ -1,5 +1,7 @@
 #include "tinygui.h"
 #include <cstdlib>
+#include <thread>
+#include <atomic>
 #include <fstream>
 #include <iostream>
 using namespace tinygui;
@@ -12,7 +14,36 @@ using namespace tinygui::ui;
         }                                                                                                    \
     } while (false)
 static constexpr std::string_view names[] = {"Alpha", "Beta", "Gamma"};
+void testAsync() {
+    std::atomic_int reads = 0;
+    Model m{1000000, std::span(names).first(1), [&](size_t i, size_t) {
+                ++reads;
+                return names[i % 3];
+            }};
+    Table t;
+    AsyncQuery jobs;
+    t.sort(0);
+    jobs.refresh(t, m, "alpha");
+    auto deadline = std::chrono::steady_clock::now() + std::chrono::seconds(5);
+    while (!reads && std::chrono::steady_clock::now() < deadline)
+        std::this_thread::yield();
+    CHECK(reads > 0);
+    m.rows = 300;
+    ++m.revision;
+    jobs.refresh(t, m, "gamma");
+    t.sort(0);
+    jobs.refresh(t, m, "beta");
+    while (!jobs.refresh(t, m, "beta")) {
+        CHECK(std::chrono::steady_clock::now() < deadline);
+        std::this_thread::sleep_for(std::chrono::milliseconds(1));
+    }
+    CHECK(t.count() == 100 && t.row(0) == 1 && t.descending);
+    jobs.refresh(t, m, "alpha");
+    jobs.cancel();
+    CHECK(!jobs.busy());
+}
 void logic() {
+    testAsync();
     auto dark = preset(Scheme::Dark), light = preset(Scheme::Light);
     CHECK(light.canvas.r > dark.canvas.r);
     CHECK(preset(Scheme::HighContrast).border >= 2);
@@ -254,24 +285,32 @@ int main(int argc, char **argv) {
     auto backend = std::string_view(argv[1]) == "--legacy" ? RendererBackend::Legacy : RendererBackend::Core;
     CHECK(tinygui::init(800, 600, "Widget regression", backend));
     interaction();
-    sem::session.enabled=true;
+    sem::session.enabled = true;
     Kit kit;
-    bool value=false;
+    bool value = false;
     InputState password;
-    password.text="hidden-value";
-    auto submit=[&]{
+    password.text = "hidden-value";
+    auto submit = [&] {
         beginFrame();
-        kit.toggle(121,{10,10,120,40},"Switch",value);
-        kit.button(122,{10,60,120,40},"Disabled",Variant::Standard,Icon::None,{true});
-        kit.password({10,120,180,40},password);
+        kit.toggle(121, {10, 10, 120, 40}, "Switch", value);
+        kit.button(122, {10, 60, 120, 40}, "Disabled", Variant::Standard, Icon::None, {true});
+        kit.password({10, 120, 180, 40}, password);
         endFrame();
     };
     submit();
     CHECK(sem::session.snapshot->find(password.identity.value)->value.empty());
-    sem::session.request={122,sem::Invoke};submit();CHECK(!sem::session.request.consumed);
-    sem::session.request={121,sem::Invoke};submit();CHECK(value&&sem::session.request.consumed);
-    CHECK(kit.openModal(799));sem::session.request={121,sem::Invoke};submit();CHECK(value&&!sem::session.request.consumed);
-    kit.closeModal();sem::session={};
+    sem::session.request = {122, sem::Invoke};
+    submit();
+    CHECK(!sem::session.request.consumed);
+    sem::session.request = {121, sem::Invoke};
+    submit();
+    CHECK(value && sem::session.request.consumed);
+    CHECK(kit.openModal(799));
+    sem::session.request = {121, sem::Invoke};
+    submit();
+    CHECK(value && !sem::session.request.consumed);
+    kit.closeModal();
+    sem::session = {};
     for (bool dark : {false, true})
         screenshot(std::string_view(argv[1]) == "--record", dark);
     if (std::string_view(argv[1]) != "--record")

@@ -8,6 +8,7 @@ option(NOVAGUI_USE_SYSTEM_FREETYPE "Use an installed FreeType package" OFF)
 option(NOVAGUI_TEST_GRAPHICS "Register tests requiring a desktop and OpenGL context" OFF)
 
 find_package(OpenGL REQUIRED)
+find_package(Threads REQUIRED)
 if(NOVAGUI_USE_SYSTEM_GLFW)
     find_package(glfw3 3.4 CONFIG REQUIRED)
 else()
@@ -89,12 +90,12 @@ add_custom_command(OUTPUT "${novagui_font_source}"
     VERBATIM
 )
 
-add_library(novagui STATIC novagui/design.cpp novagui/platform.cpp novagui/layout.cpp novagui/typography.cpp novagui/unicode.cpp novagui/input.cpp novagui/renderer.cpp
+add_library(novagui STATIC novagui/query.cpp novagui/design.cpp novagui/platform.cpp novagui/layout.cpp novagui/typography.cpp novagui/unicode.cpp novagui/input.cpp novagui/renderer.cpp
     novagui/renderer_gl.cpp "${novagui_font_source}")
 add_library(NovaGUI::NovaGUI ALIAS novagui)
 target_include_directories(novagui PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}")
 target_compile_features(novagui PUBLIC cxx_std_20)
-target_link_libraries(novagui PUBLIC glfw OpenGL::GL PRIVATE
+target_link_libraries(novagui PUBLIC glfw OpenGL::GL PRIVATE Threads::Threads
     ${novagui_freetype} harfbuzz utf8proc SheenBidi::SheenBidi)
 
 if(WIN32)
