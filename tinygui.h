@@ -17,6 +17,7 @@
 #include <GLFW/glfw3.h>
 
 #include "novagui/typography.h"
+#include "novagui/detail/draw_list.h"
 
 // Include STB Image for loading image files
 #define STB_IMAGE_STATIC

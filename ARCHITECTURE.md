@@ -1,6 +1,6 @@
 # NovaGUI architecture
 
-NovaGUI provides immediate-mode widgets. Applications own widget values and call the functions that draw and interact with them each frame. GLFW provides windowing and input. FreeType rasterizes glyphs, HarfBuzz determines their placement, and stb_image decodes images. NovaGUI implements its own widgets and draws through legacy OpenGL.
+NovaGUI provides immediate-mode widgets. Applications own widget values and call the functions that draw and interact with them each frame. GLFW provides windowing and input. FreeType rasterizes glyphs, HarfBuzz determines their placement, and stb_image decodes images. NovaGUI renders its widgets through OpenGL 3.3 Core or the selectable compatibility backend.
 
 | Module | Responsibility |
 | --- | --- |
@@ -10,6 +10,9 @@ NovaGUI provides immediate-mode widgets. Applications own widget values and call
 | `text_edit.inl` | Text editing and key handling |
 | `drawing.inl` | Primitive and text drawing, font measurement and hit testing |
 | `typography.cpp` | System font discovery, fallback, shaping, rasterization and GPU atlas ownership |
+| `renderer.h`, `renderer.cpp` | Public primitive, texture and profiling API, logical clipping and ordered draw recording |
+| `detail/draw_list.h`, `detail/render_device.h` | Backend-neutral indexed geometry, draw commands and device interface |
+| `renderer_gl.cpp` | OpenGL devices, shaders, streaming buffers, texture lifetimes and GPU timer queries |
 | `images.inl` | Texture upload, file decoding, checkerboard fallback and image drawing |
 | `widgets.inl` | Controls, tabs, lists and dropdowns |
 | `layout.inl` | Cursor-based layout and layout wrappers |
@@ -37,8 +40,8 @@ locally and are excluded from the repository.
 HarfBuzz shapes UTF-8 runs in logical units. FreeType renders grayscale
 glyph coverage at the current framebuffer density. Atlas pages are cached
 by glyph, size, weight and face, and are invalidated when density changes.
-NovaGUI deletes texture pages before destroying its context. This atlas
-draws through the existing compatibility OpenGL renderer. The legacy
+NovaGUI deletes texture pages before destroying its context. Both renderers
+draw glyphs from this same atlas. The legacy
 single-line text input still edits printable ASCII. Full bidirectional
 paragraph layout and Unicode editing are separate work.
 
@@ -46,6 +49,79 @@ On Windows and X11, NovaGUI factors monitor content scale out of window
 and pointer coordinates. On macOS and Wayland it uses GLFW's logical window
 coordinates. In either case, framebuffer density determines glyph resolution
 and scissor coordinates. Widget clips intersect and restore the parent clip.
+
+## Phase 2 renderer
+
+The three-argument `init` prefers Core and tries Legacy if context or
+renderer initialization fails. The four-argument overload selects a backend
+explicitly. Both use the same window loop, fonts, widget layout, and painter's
+order. Use NovaGUI on its GLFW context thread. Direct fixed-function OpenGL
+interop, including `Color::apply()`, is available only on the Legacy backend.
+NovaGUI drawing calls enqueue geometry until `endFrame`.
+
+The recorder tessellates convex primitives and stroke contours into indexed
+triangles. A framebuffer-density-dependent coverage fringe antialiases
+geometry. Each command carries an index range, a texture reference, and an
+intersected logical clip rectangle. Content, widget popups, menus and modals
+are submitted in that order, while commands within each layer retain their
+order. Popup drawing starts with a viewport clip so it can extend beyond the
+parent widget. This layer system governs drawing, and widget input keeps its
+existing hit-testing behavior.
+
+Core streams vertices and 32-bit indices through a VBO and EBO associated
+with a VAO. GLSL 330 transforms logical coordinates, interpolates vertex
+colors, and samples RGBA images or single-channel glyph coverage. Adjacent
+compatible commands share one indexed draw, including solids interleaved
+with glyphs from the same atlas page. A change of clip, layer, or sampled
+texture can split a batch. Legacy submits the same indexed triangles with
+fixed-function state. Both convert logical clips into framebuffer scissors
+when submitting.
+
+RGBA images and grayscale atlas pages use shared RAII texture handles.
+Draw lists retain references through submission, and device teardown
+invalidates remaining handles before destroying the context. Call
+`textureValid` before reusing any handle across a renderer restart.
+
+`rendererStats` reports submissions, backend draws, vertices, triangles,
+streamed geometry bytes, CPU recording and submission times, and the latest
+GPU timer sample when enabled with `setGpuProfiling`. GPU timing is optional
+and asynchronous, so the value describes a recently completed frame.
+
+The `novagui_showcase` target demonstrates primitives, alpha compositing,
+nested clips, typography and interactive widgets. Use `--core` or `--legacy`
+to compare them and `--benchmark` for both backends. Benchmarks render the
+same grid of real button and checkbox widgets to a hidden framebuffer.
+They warm 12 frames per size, measure 60, disable vsync, and time recording
+through `glFinish` without swapping. Reported throughput is GPU-synchronized
+workload throughput, independent of monitor refresh.
+
+### Phase 2 renderer verification
+
+Windows 11 Debug and Release each passed all three CTest cases with
+Clang 21.1.4. The graphics tests explicitly create Core and Legacy
+contexts, read back glyph coverage and nested clipping, check modal
+ordering and compatible batch counts, and verify texture handle invalidation
+and context reinitialization. Windows MCP displayed both showcase backends
+and captured the Core modal and the Legacy widget popup.
+
+Release benchmark host: Ryzen 5 3600, GeForce RTX 3060, NVIDIA driver
+617.42, and a 1375 × 925 framebuffer at 125% Windows scaling. Core reported
+OpenGL 3.3.0 and Legacy reported OpenGL 4.6.0 compatibility.
+
+| Widgets | Backend | Mean ms | P95 ms | CPU record ms | CPU submit ms | GPU timer ms | Draws | Triangles |
+| ---: | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| 100 | Core | 0.343 | 0.537 | 0.169 | 0.006 | 0.058 | 1 | 1,620 |
+| 100 | Legacy | 0.631 | 0.848 | 0.165 | 0.118 | 0.091 | 180 | 1,620 |
+| 1,000 | Core | 2.400 | 2.791 | 1.650 | 0.045 | 0.620 | 1 | 16,200 |
+| 1,000 | Legacy | 5.445 | 5.678 | 1.633 | 1.245 | 3.195 | 1,800 | 16,200 |
+| 10,000 | Core | 18.898 | 19.348 | 16.165 | 0.602 | 0.800 | 1 | 162,000 |
+| 10,000 | Legacy | 53.611 | 54.565 | 16.203 | 12.271 | 36.153 | 18,000 | 162,000 |
+
+CPU submission and GPU query intervals can overlap. The frame total comes
+from the separate synchronized wall-clock measurement. The homogeneous
+benchmark uses one clip and one font atlas page, so its Core draw count
+represents that workload. The interactive Core showcase typically recorded
+nine draws at rest with multiple textures, clips and layers.
 
 ### Phase 2 typography verification
 

@@ -1,8 +1,18 @@
 #include "tinygui.h"
 #include <cstdio>
 
-int main() {
-    if (!tinygui::init(800, 600, "TinyGUI Enhanced Demo")) return -1;
+int main(int argc, char** argv) {
+    auto backend = tinygui::RendererBackend::Automatic;
+    if (argc > 1) {
+        const std::string_view option = argv[1];
+        if (argc == 2 && option == "--core") backend = tinygui::RendererBackend::Core;
+        else if (argc == 2 && option == "--legacy") backend = tinygui::RendererBackend::Legacy;
+        else {
+            std::fprintf(stderr, "Usage: novagui_demo [--core|--legacy]\n");
+            return 2;
+        }
+    }
+    if (!tinygui::init(800, 600, "TinyGUI Enhanced Demo", backend)) return -1;
 
     // Char callback for typing (printable characters inserted at caret)
     glfwSetCharCallback(tinygui::ctx.window, [](GLFWwindow*, unsigned int codepoint){

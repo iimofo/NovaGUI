@@ -184,7 +184,7 @@ inline bool input(float x, float y, float w, float h, InputState& inputState, co
     drawRect(x, y, w, h, inputColor);
     
     // Enable scissor test for text clipping
-    detail::pushClip(x + padX, y, textAreaW, h);
+    pushClip(x + padX, y, textAreaW, h);
 
     // Draw selection (behind text)
     if (isActive && hasSelection(&inputState)) {
@@ -214,7 +214,7 @@ inline bool input(float x, float y, float w, float h, InputState& inputState, co
     }
     
     // Disable scissor test
-    detail::popClip();
+    popClip();
     
     // Draw input border
     drawRectOutline(x, y, w, h, isActive ? THEME_TEXT : THEME_TEXT_DIM, 1.0f);
@@ -264,10 +264,7 @@ inline bool slider(float x, float y, float w, float h, float& value, float minVa
         value = minValue + t * (maxValue - minValue);
     }
     
-    // Ensure proper OpenGL state for drawing
-    glDisable(GL_TEXTURE_2D);
-    glEnable(GL_BLEND);
-    glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
+
     
     // Draw track
     float trackY = y + h * 0.4f;
@@ -294,10 +291,7 @@ inline bool slider(float x, float y, float w, float h, float& value, float minVa
 inline void progressBar(float x, float y, float w, float h, float progress, const Color& fillColor = COLOR_GREEN) {
     progress = std::max(0.0f, std::min(1.0f, progress));
     
-    // Ensure proper OpenGL state for drawing
-    glDisable(GL_TEXTURE_2D);
-    glEnable(GL_BLEND);
-    glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
+
     
     // Draw background
     drawRect(x, y, w, h, THEME_INPUT);
@@ -325,7 +319,7 @@ inline int listBox(float x, float y, float w, float h, const char** items, int i
     int clickedItem = -1;
     
     // Enable clipping
-    detail::pushClip(x, y, w, h);
+    pushClip(x, y, w, h);
     
     for (int i = 0; i < itemCount && i < visibleItems; i++) {
         float itemY = y + i * itemHeight;
@@ -349,7 +343,7 @@ inline int listBox(float x, float y, float w, float h, const char** items, int i
         }
     }
     
-    detail::popClip();
+    popClip();
     return clickedItem;
 }
 
@@ -386,6 +380,7 @@ inline int dropdown(float x, float y, float w, float h, const char** items, int 
     
     // Draw dropdown list if open
     if (isOpen) {
+        detail::pushLayer(detail::Layer::Popup);
         float listY = y + h;
         float listH = std::min((float)itemCount * 25.0f, 150.0f);
         
@@ -394,7 +389,7 @@ inline int dropdown(float x, float y, float w, float h, const char** items, int 
         drawRectOutline(x, listY, w, listH, THEME_TEXT, 1.0f);
         
         // Enable clipping for list
-        detail::pushClip(x, listY, w, listH);
+        pushClip(x, listY, w, listH);
         
         for (int i = 0; i < itemCount; i++) {
             float itemY = listY + i * 25.0f;
@@ -419,8 +414,10 @@ inline int dropdown(float x, float y, float w, float h, const char** items, int 
             }
         }
         
-        detail::popClip();
+        popClip();
         
+        detail::popLayer();
+
         // Close dropdown if clicked outside
         if (ctx.mousePressed && !pointInRect(ctx.mouseX, ctx.mouseY, x, y, w, h + listH)) {
             isOpen = false;
@@ -472,9 +469,9 @@ inline void beginTabContent(float x, float y, float w, float h) {
     drawRect(x, y, w, h, THEME_INPUT);
     drawRectOutline(x, y, w, h, THEME_TEXT, 1.0f);
     
-    detail::pushClip(x, y, w, h);
+    pushClip(x, y, w, h);
 }
 
 inline void endTabContent() {
-    detail::popClip();
+    popClip();
 }

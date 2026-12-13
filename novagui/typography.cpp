@@ -1,17 +1,6 @@
 #include "typography.h"
 
-#ifdef _WIN32
-#ifndef NOMINMAX
-#define NOMINMAX
-#endif
-#include <windows.h>
-#endif
-#ifdef __APPLE__
-#define GL_SILENCE_DEPRECATION
-#include <OpenGL/gl.h>
-#else
-#include <GL/gl.h>
-#endif
+#include "detail/draw_list.h"
 
 #include <ft2build.h>
 #include FT_FREETYPE_H
@@ -115,7 +104,7 @@ std::map<std::string, fs::path> discoverFonts() {
 }
 
 struct AtlasPage {
-    GLuint texture = 0;
+    Texture texture;
     int x = 1, y = 1, rowHeight = 0;
 
     bool place(int w, int h, int& left, int& top) {
@@ -225,7 +214,6 @@ public:
     }
 
     void release() {
-        for (auto& page : pages) glDeleteTextures(1, &page.texture);
         pages.clear();
         glyphs.clear();
     }
@@ -335,43 +323,16 @@ public:
     void draw(float x, float y, std::string_view text, FontStyle style,
         float red, float green, float blue, float alpha) {
         if (text.empty()) return;
-        glPushAttrib(GL_ENABLE_BIT | GL_COLOR_BUFFER_BIT | GL_TEXTURE_BIT | GL_CURRENT_BIT);
-        glPushClientAttrib(GL_CLIENT_PIXEL_STORE_BIT);
-        glPixelStorei(GL_UNPACK_ALIGNMENT, 1);
-        glPixelStorei(GL_UNPACK_ROW_LENGTH, 0);
-        glPixelStorei(GL_UNPACK_SKIP_PIXELS, 0);
-        glPixelStorei(GL_UNPACK_SKIP_ROWS, 0);
         std::vector<PositionedGlyph> quads;
         layout(text, style, {}, &quads);
-        glEnable(GL_TEXTURE_2D);
-        glEnable(GL_BLEND);
-        glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
-        glTexEnvi(GL_TEXTURE_ENV, GL_TEXTURE_ENV_MODE, GL_MODULATE);
-        glColor4f(red, green, blue, alpha);
-        int page = -1;
         for (const auto& quad : quads) {
             const auto& glyph = quad.glyph;
-            if (page != glyph.page) {
-                if (page >= 0) glEnd();
-                page = glyph.page;
-                glBindTexture(GL_TEXTURE_2D, pages[page].texture);
-                glBegin(GL_QUADS);
-            }
-            const float left = x + quad.x + glyph.left / sx;
-            const float top = y + quad.baseline - glyph.top / sy;
-            const float right = left + glyph.w / sx, bottom = top + glyph.h / sy;
-            const float u = static_cast<float>(glyph.x) / atlasSize;
-            const float v = static_cast<float>(glyph.y) / atlasSize;
-            const float u1 = static_cast<float>(glyph.x + glyph.w) / atlasSize;
-            const float v1 = static_cast<float>(glyph.y + glyph.h) / atlasSize;
-            glTexCoord2f(u, v); glVertex2f(left, top);
-            glTexCoord2f(u1, v); glVertex2f(right, top);
-            glTexCoord2f(u1, v1); glVertex2f(right, bottom);
-            glTexCoord2f(u, v1); glVertex2f(left, bottom);
+            const Rect rect{x + quad.x + glyph.left / sx, y + quad.baseline - glyph.top / sy,
+                glyph.w / sx, glyph.h / sy};
+            const Rect uv{static_cast<float>(glyph.x) / atlasSize, static_cast<float>(glyph.y) / atlasSize,
+                static_cast<float>(glyph.w) / atlasSize, static_cast<float>(glyph.h) / atlasSize};
+            detail::texturedQuad(rect, pages[glyph.page].texture, uv, {red, green, blue, alpha});
         }
-        if (page >= 0) glEnd();
-        glPopClientAttrib();
-        glPopAttrib();
     }
 
 private:
@@ -440,16 +401,15 @@ private:
         entry.w = bitmap.width;
         entry.h = bitmap.rows;
         if (pages.empty() || !pages.back().place(entry.w, entry.h, entry.x, entry.y)) {
-            auto& page = pages.emplace_back();
-            glGenTextures(1, &page.texture);
-            glBindTexture(GL_TEXTURE_2D, page.texture);
-            glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR);
-            glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
-            glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, 0x812F); // GL_CLAMP_TO_EDGE
-            glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, 0x812F);
             const std::vector<unsigned char> clear(atlasSize * atlasSize);
-            glTexImage2D(GL_TEXTURE_2D, 0, GL_ALPHA8, atlasSize, atlasSize, 0,
-                GL_ALPHA, GL_UNSIGNED_BYTE, clear.data());
+            auto texture = detail::makeTexture(atlasSize, atlasSize, detail::TextureFormat::Coverage, clear.data());
+            if (!texture) {
+                glyphs.erase(it);
+                static const Glyph unavailable{};
+                return unavailable;
+            }
+            auto& page = pages.emplace_back();
+            page.texture = std::move(texture);
             page.place(entry.w, entry.h, entry.x, entry.y);
         }
         entry.page = static_cast<int>(pages.size()) - 1;
@@ -460,9 +420,9 @@ private:
             const auto* source = bitmap.buffer + static_cast<std::ptrdiff_t>(row) * bitmap.pitch;
             std::copy_n(source, entry.w, pixels.data() + row * entry.w);
         }
-        glBindTexture(GL_TEXTURE_2D, pages.back().texture);
-        glTexSubImage2D(GL_TEXTURE_2D, 0, entry.x, entry.y, entry.w, entry.h,
-            GL_ALPHA, GL_UNSIGNED_BYTE, pixels.data());
+        if (!detail::updateTexture(pages.back().texture, entry.x, entry.y, entry.w, entry.h, pixels.data())) {
+            entry.page = -1;
+        }
         return entry;
     }
 

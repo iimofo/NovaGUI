@@ -2,6 +2,7 @@ cmake_minimum_required(VERSION 3.24)
 project(NovaGUI VERSION 2.0.0 LANGUAGES C CXX)
 
 option(NOVAGUI_BUILD_DEMO "Build the NovaGUI demo" ${PROJECT_IS_TOP_LEVEL})
+option(NOVAGUI_BUILD_SHOWCASE "Build the renderer showcase and benchmark" ${PROJECT_IS_TOP_LEVEL})
 option(NOVAGUI_USE_SYSTEM_GLFW "Use an installed GLFW package" OFF)
 option(NOVAGUI_USE_SYSTEM_FREETYPE "Use an installed FreeType package" OFF)
 option(NOVAGUI_TEST_GRAPHICS "Register tests requiring a desktop and OpenGL context" OFF)
@@ -70,7 +71,8 @@ add_custom_command(OUTPUT "${novagui_font_source}"
     VERBATIM
 )
 
-add_library(novagui STATIC novagui/typography.cpp "${novagui_font_source}")
+add_library(novagui STATIC novagui/typography.cpp novagui/renderer.cpp
+    novagui/renderer_gl.cpp "${novagui_font_source}")
 add_library(NovaGUI::NovaGUI ALIAS novagui)
 target_include_directories(novagui PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}")
 target_compile_features(novagui PUBLIC cxx_std_20)
@@ -91,6 +93,11 @@ if(NOVAGUI_BUILD_DEMO)
     set_target_properties(novagui_demo PROPERTIES
         VS_DEBUGGER_WORKING_DIRECTORY "$<TARGET_FILE_DIR:novagui_demo>"
     )
+endif()
+
+if(NOVAGUI_BUILD_SHOWCASE)
+    add_executable(novagui_showcase examples/renderer_showcase.cpp)
+    target_link_libraries(novagui_showcase PRIVATE NovaGUI::NovaGUI)
 endif()
 
 if(PROJECT_IS_TOP_LEVEL)

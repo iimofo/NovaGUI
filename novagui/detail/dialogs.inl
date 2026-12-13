@@ -29,8 +29,6 @@ inline void drawModalDialog() {
     detail::logicalWindowSize(windowW, windowH);
     
     // Draw overlay
-    glEnable(GL_BLEND);
-    glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
     
     Color overlay(0.0f, 0.0f, 0.0f, 0.5f);
     drawRect(0, 0, (float)windowW, (float)windowH, overlay);
@@ -82,5 +80,4 @@ inline void drawModalDialog() {
         ctx.modal.result = 2;
     }
     
-    glDisable(GL_BLEND);
 }

@@ -323,6 +323,21 @@ and [Noto Sans license](assets/fonts/OFL-NotoSans.txt).
 
 See [ARCHITECTURE.md](ARCHITECTURE.md) for the module map and findings.
 
+### Renderer showcase
+
+`novagui_showcase` demonstrates primitives, typography, transparency,
+textures, nested clipping, and existing widgets. It starts with the Core
+backend when available. Pass `--legacy` to select the compatibility backend
+or `--core` to require OpenGL 3.3 Core.
+
+```sh
+novagui_showcase --benchmark
+```
+
+The benchmark prints measurements for 100, 1,000 and 10,000 widgets on both
+backends. Applications can select a backend with the four-argument
+`tinygui::init` overload and access timings through `tinygui::rendererStats()`.
+
 
 ## 📁 **File Structure**
 ```

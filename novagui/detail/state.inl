@@ -2,12 +2,6 @@ inline constexpr int TINYGUI_MAX_TEXT = 256;
 inline constexpr float TINYGUI_LABEL_SCALE = 2.0f; // default label scale
 
 // =============== Color System ===============
-struct Color {
-    float r, g, b, a;
-    Color(float r = 1.0f, float g = 1.0f, float b = 1.0f, float a = 1.0f) : r(r), g(g), b(b), a(a) {}
-    void apply() const { glColor4f(r, g, b, a); }
-};
-
 // Predefined colors
 inline const Color COLOR_WHITE(1.0f, 1.0f, 1.0f, 1.0f);
 inline const Color COLOR_BLACK(0.0f, 0.0f, 0.0f, 1.0f);
@@ -56,6 +50,7 @@ struct ImageData {
     unsigned int textureID;
     int width, height;
     bool loaded;
+    Texture texture;
     
     ImageData() : textureID(0), width(0), height(0), loaded(false) {}
 };

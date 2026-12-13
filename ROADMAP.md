@@ -11,10 +11,11 @@ implementation supplies system-font discovery, a redistributable fallback,
 logical font styles, and antialiased OpenGL atlas rendering for all existing
 widgets. Windows DPI verification covers 100%, 125%, 150%, and 200%.
 
-The remaining renderer work follows this sequence.
+The renderer now records indexed geometry with texture ownership and logical
+clipping. OpenGL 3.3 Core is preferred with a selectable Legacy fallback.
+Phase 2 includes shared font atlases, nested clipping and ordered overlays,
+the primitive showcase, benchmark tooling and Windows framebuffer tests for
+both backends. Native Linux and macOS verification remains open.
 
-1. Add framebuffer and nested-clip tests and capture reference frames for text, image, overlay and control cases.
-2. Design a renderer-neutral stream of triangles, text geometry, texture handles and clip rectangles. Define ownership, coordinate spaces and error reporting.
-3. Route drawing through that boundary with the existing backend as a comparison path. Keep normal widget entry points stable.
-4. Prototype an OpenGL core-profile backend with shaders, GPU vertex buffers and explicit blend and scissor state. Measure frame time, batch count and visual parity on all three operating systems before switching defaults.
-5. Make context and resource duplication tests part of migration acceptance. Track dialog results, event routing, focus, Unicode and accessibility as distinct behavior work.
+Follow-on widget work includes modal input routing, dialog results,
+focus ownership, Unicode editing and accessibility.

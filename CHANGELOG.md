@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased — NovaGUI 2.0 Phase 2 renderer
+
+- Added an OpenGL 3.3 Core backend with indexed, batched triangle drawing and a selectable Legacy fallback.
+- Routed the existing FreeType/HarfBuzz font atlas and widget images through managed renderer textures.
+- Added antialiased rounded rectangles, borders, circles, triangles, lines, gradients and textured rectangles.
+- Added nested framebuffer clipping, ordered overlay layers, and CPU/GPU renderer statistics.
+- Added a showcase and a benchmark comparing both backends at 100, 1,000 and 10,000 widgets.
+
 ## Unreleased — NovaGUI 2.0 Phase 2 typography
 
 - Replaced default pixel glyphs with FreeType antialiasing, HarfBuzz kerning and shaping, and DPI-aware OpenGL texture atlases.

@@ -32,11 +32,30 @@ inline void updateWindowSizeLimits(float x, float y) {
 }
 
 // ==================== Initialization ====================
-inline bool init(int w, int h, const char* title) {
+inline bool init(int w, int h, const char* title, RendererBackend backend) {
     if (ctx.window) return false;
     if (!glfwInit()) return false;
     glfwWindowHint(GLFW_SCALE_TO_MONITOR, GLFW_TRUE);
-    ctx.window = glfwCreateWindow(w, h, title, NULL, NULL);
+    auto open = [&](RendererBackend requested) {
+        const bool core = requested == RendererBackend::Core;
+        glfwWindowHint(GLFW_CONTEXT_VERSION_MAJOR, core ? 3 : 2);
+        glfwWindowHint(GLFW_CONTEXT_VERSION_MINOR, core ? 3 : 1);
+        glfwWindowHint(GLFW_OPENGL_PROFILE, core ? GLFW_OPENGL_CORE_PROFILE : GLFW_OPENGL_ANY_PROFILE);
+        glfwWindowHint(GLFW_OPENGL_FORWARD_COMPAT, core ? GLFW_TRUE : GLFW_FALSE);
+        ctx.window = glfwCreateWindow(w, h, title, nullptr, nullptr);
+        if (ctx.window) {
+            glfwMakeContextCurrent(ctx.window);
+            if (detail::initializeRenderer(requested)) return;
+            glfwDestroyWindow(ctx.window);
+            ctx.window = nullptr;
+        }
+    };
+    if (backend == RendererBackend::Automatic) {
+        open(RendererBackend::Core);
+        if (!ctx.window) open(RendererBackend::Legacy);
+    } else {
+        open(backend);
+    }
     if (!ctx.window) {
         glfwTerminate();
         return false;
@@ -68,11 +87,17 @@ inline bool init(int w, int h, const char* title) {
     return true;
 }
 
+inline bool init(int w, int h, const char* title) {
+    return init(w, h, title, RendererBackend::Automatic);
+}
+
 // The single-window API owns GLFW. Call from the same thread as init().
 inline void shutdown() {
     if (!ctx.window) return;
     glfwMakeContextCurrent(ctx.window);
     detail::releaseFontAtlas();
+    ctx.imageCache.clear();
+    detail::shutdownRenderer();
     // GLFW destroys the window and its GL context, which releases its textures.
     glfwTerminate();
     ctx = Context{};
@@ -100,25 +125,13 @@ inline void pollEvents() {
 
 // ==================== Frame Rendering ====================
 inline void beginFrame() {
-    // Use framebuffer size for viewport (pixels)
+    if (!ctx.window) return;
     int fbW, fbH;
     glfwGetFramebufferSize(ctx.window, &fbW, &fbH);
-    glViewport(0, 0, fbW, fbH);
-    glClearColor(0.15f, 0.15f, 0.15f, 1.0f);
-    glClear(GL_COLOR_BUFFER_BIT);
-
-    // Use window size for 2D coordinates (logical units)
     float w, h;
     detail::logicalWindowSize(w, h);
     if (w > 0 && h > 0 && fbW > 0 && fbH > 0) detail::setFontDensity(fbW / w, fbH / h);
-
-    glMatrixMode(GL_PROJECTION);
-    glLoadIdentity();
-    // Top-left origin, Y down
-    glOrtho(0, std::max(w, 1.0f), std::max(h, 1.0f), 0, -1, 1);
-
-    glMatrixMode(GL_MODELVIEW);
-    glLoadIdentity();
+    detail::beginDrawing({w, h, fbW, fbH}, THEME_BG);
 }
 
 // Get the menu result from the last frame
@@ -128,12 +141,14 @@ inline int getMenuResult() {
     return result;
 }
 
-inline void endFrame() { 
-    // Automatically draw dropdown menus at the end of frame
+inline void endFrame() {
+    if (!ctx.window) return;
+    detail::pushLayer(detail::Layer::Menu);
     ctx.pendingMenuResult = standardMenuDropdowns();
-    
-    // Draw modal dialogs on top of everything
+    detail::popLayer();
+    detail::pushLayer(detail::Layer::Modal);
     drawModalDialog();
-    
-    glfwSwapBuffers(ctx.window); 
+    detail::popLayer();
+    detail::submitDrawing();
+    glfwSwapBuffers(ctx.window);
 }
