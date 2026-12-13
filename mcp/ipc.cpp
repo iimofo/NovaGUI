@@ -1,10 +1,11 @@
 #include "ipc.h"
 #define NOMINMAX
+#include <windows.h>
+
 #include <algorithm>
 #include <memory>
 #include <sddl.h>
 #include <stdexcept>
-#include <windows.h>
 namespace novaipc {
 namespace {
 struct Handle {
