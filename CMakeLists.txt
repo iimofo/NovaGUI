@@ -89,13 +89,17 @@ add_custom_command(OUTPUT "${novagui_font_source}"
     VERBATIM
 )
 
-add_library(novagui STATIC novagui/layout.cpp novagui/typography.cpp novagui/unicode.cpp novagui/input.cpp novagui/renderer.cpp
+add_library(novagui STATIC novagui/design.cpp novagui/platform.cpp novagui/layout.cpp novagui/typography.cpp novagui/unicode.cpp novagui/input.cpp novagui/renderer.cpp
     novagui/renderer_gl.cpp "${novagui_font_source}")
 add_library(NovaGUI::NovaGUI ALIAS novagui)
 target_include_directories(novagui PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}")
 target_compile_features(novagui PUBLIC cxx_std_20)
 target_link_libraries(novagui PUBLIC glfw OpenGL::GL PRIVATE
     ${novagui_freetype} harfbuzz utf8proc SheenBidi::SheenBidi)
+
+if(WIN32)
+    target_link_libraries(novagui PRIVATE ole32 uuid advapi32)
+endif()
 
 if(NOVAGUI_BUILD_DEMO)
     add_executable(novagui_demo main.cpp)
