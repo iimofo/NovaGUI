@@ -1,0 +1,106 @@
+#pragma once
+#include <algorithm>
+#include <cctype>
+#include <cstdint>
+#include <functional>
+#include <numeric>
+#include <set>
+#include <span>
+#include <string>
+#include <string_view>
+#include <vector>
+namespace tinygui::ui {
+inline bool matchesText(std::string_view value, std::string_view query) {
+    return query.empty() || std::search(value.begin(), value.end(), query.begin(), query.end(),
+                                        [](unsigned char a, unsigned char b) {
+                                            return std::tolower(a) == std::tolower(b);
+                                        }) != value.end();
+}
+struct Model {
+    size_t rows;
+    std::span<const std::string_view> headers;
+    // Views refer to storage owned by the model provider.
+    std::function<std::string_view(size_t, size_t)> cell;
+    std::uint64_t revision = 0;
+    std::function<bool(size_t, size_t, size_t)> less;
+};
+struct Table {
+    std::vector<size_t> order;
+    std::vector<float> widths;
+    std::set<size_t> selection;
+    size_t cursor = 0;
+    int column = -1;
+    bool descending = false, multiple = true;
+    float scroll = 0;
+    size_t visible = 0;
+    void sort(int col) {
+        descending = column == col ? !descending : false;
+        column = col;
+    }
+    void refresh(const Model &m, std::string_view filter = {}) {
+        if (column >= int(m.headers.size()))
+            column = -1;
+        if (source == &m && revision == m.revision && rows == m.rows && filter == query && column == sorted &&
+            descending == reverse)
+            return;
+        if (source != &m || revision != m.revision || rows != m.rows)
+            selection.clear();
+        source = &m;
+        revision = m.revision;
+        rows = m.rows;
+        query = filter;
+        sorted = column;
+        reverse = descending;
+        cursor = 0;
+        scroll = 0;
+        order.clear();
+        indexed = column >= 0 || !filter.empty();
+        if (!indexed)
+            return;
+        for (size_t i = 0; i < m.rows; ++i) {
+            bool match = query.empty();
+            for (size_t j = 0; !match && j < m.headers.size(); ++j)
+                match = matchesText(m.cell(i, j), query);
+            if (match)
+                order.push_back(i);
+        }
+        if (column >= 0)
+            std::stable_sort(order.begin(), order.end(), [&](size_t a, size_t b) {
+                if (descending)
+                    std::swap(a, b);
+                return m.less ? m.less(a, b, column) : m.cell(a, column) < m.cell(b, column);
+            });
+    }
+    size_t count() const { return indexed ? order.size() : rows; }
+    size_t row(size_t i) const { return indexed ? order.at(i) : i; }
+    void select(size_t index, bool additive = false, bool range = false) {
+        if (index >= count())
+            return;
+        if (!multiple || !additive)
+            selection.clear();
+        if (multiple && range) {
+            for (size_t j = std::min(cursor, index); j <= std::max(cursor, index); ++j)
+                selection.insert(row(j));
+        } else if (!additive || !multiple || !selection.erase(row(index)))
+            selection.insert(row(index));
+        cursor = index;
+    }
+
+  private:
+    const Model *source = nullptr;
+    size_t rows = 0;
+    std::uint64_t revision = 0;
+    int sorted = -1;
+    bool reverse = false, indexed = false;
+    std::string query;
+};
+struct TreeNode {
+    std::string_view label;
+    unsigned depth;
+};
+struct TreeView {
+    Table list;
+    std::set<size_t> expanded;
+    std::vector<size_t> indices;
+};
+} // namespace tinygui::ui

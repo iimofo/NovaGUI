@@ -7,7 +7,7 @@
 
 namespace tinygui::detail {
 enum class InputLayer { Content, Popup, Menu, Modal };
-enum class EventKind { Key, Text, Press, Release, Scroll };
+enum class EventKind { Key, Text, Press, Release, Scroll, Context };
 struct InputEvent {
     EventKind kind;
     int value = 0, modifiers = 0;

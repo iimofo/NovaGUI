@@ -208,8 +208,8 @@ inline bool editEvent(InputState& state, const TextInputOptions& options, InputE
 }
 }
 
-inline bool input(float x, float y, float w, float h, InputState& state, const char* hint,
-    const TextInputOptions& options) {
+inline bool styledInput(float x, float y, float w, float h, InputState& state, const char* hint,
+    const TextInputOptions& options, const ui::Theme* palette, bool mirror) {
     auto& router = ctx.inputRouter;
     const auto id = state.identity.value;
     const Rect bounds{x, y, w, h};
@@ -224,10 +224,13 @@ inline bool input(float x, float y, float w, float h, InputState& state, const c
     auto view = detail::editView(state, options, width);
     const float lineHeight = std::max(1.0f, view.layout.metrics.lineHeight);
     const float top = options.multiline ? y + 4 : y + (h - lineHeight) * 0.5f;
+    auto inset = [&] {
+        return mirror ? std::max(0.f, width - 2 - view.layout.metrics.width) : 0.f;
+    };
     const auto fromMouse = [&](float px, float py) {
         const float ly = std::clamp(std::floor((py - top + state.scrollY) / lineHeight), 0.0f,
             static_cast<float>(view.stops.back().line));
-        return detail::nearestStop(view, static_cast<std::size_t>(ly), px - x - 8 + state.scrollOffset);
+        return detail::nearestStop(view, static_cast<std::size_t>(ly), px - x - 8 - inset() + state.scrollOffset);
     };
 
     detail::InputEvent press{};
@@ -286,31 +289,38 @@ inline bool input(float x, float y, float w, float h, InputState& state, const c
     state.scrollY = options.multiline ? std::clamp(state.scrollY, 0.0f,
         std::max(0.0f, view.layout.metrics.height - height)) : 0;
 
-    drawRect(x, y, w, h, active ? THEME_INPUT_ACTIVE : THEME_INPUT);
+    const Color ink = palette ? palette->ink : THEME_TEXT;
+    const Color hintColor = palette ? palette->muted : THEME_TEXT_DIM;
+    if (!palette) drawRect(x, y, w, h, active ? THEME_INPUT_ACTIVE : THEME_INPUT);
     pushClip(x + 8, y + 2, width, h - 4);
-    const float textX = x + 8 - state.scrollOffset, textY = top - state.scrollY;
+    const float textX = x + 8 + inset() - state.scrollOffset, textY = top - state.scrollY;
     if (active && hasSelection(&state)) {
         const auto start = std::min(state.caret, state.selAnchor), end = std::max(state.caret, state.selAnchor);
         for (const auto& cluster : view.layout.clusters) {
             if (view.realByte(cluster.start) < end && view.realByte(cluster.end) > start)
                 drawRect(textX + cluster.left, textY + cluster.line * lineHeight,
-                    cluster.right - cluster.left, lineHeight, THEME_SELECTION);
+                    cluster.right - cluster.left, lineHeight, palette ? ui::fade(palette->accent, 0.3f) : THEME_SELECTION);
         }
     }
     if (!view.display.empty()) {
-        detail::drawText(textX, textY, view.display, view.style, THEME_TEXT.r, THEME_TEXT.g, THEME_TEXT.b, THEME_TEXT.a,
+        detail::drawText(textX, textY, view.display, view.style, ink.r, ink.g, ink.b, ink.a,
             options.multiline && options.wrap ? width : 0, std::max(0.0f, width - 2));
     } else if (hint && *hint) {
-        detail::drawText(textX, textY, hint, view.style, THEME_TEXT_DIM.r, THEME_TEXT_DIM.g,
-            THEME_TEXT_DIM.b, THEME_TEXT_DIM.a, 0, std::max(0.0f, width - 2));
+        detail::drawText(mirror ? x + 8 + std::max(0.f, width - measureText(hint, view.style).width) : textX, textY, hint, view.style, hintColor.r, hintColor.g,
+            hintColor.b, hintColor.a, 0, std::max(0.0f, width - 2));
     }
     if (active && std::fmod(glfwGetTime() - state.blinkStart, 1.0) < 0.5) {
         const float cy = textY + caret.line * lineHeight;
-        drawLine(textX + caret.x, cy + 1, textX + caret.x, cy + lineHeight - 1, THEME_TEXT);
+        drawLine(textX + caret.x, cy + 1, textX + caret.x, cy + lineHeight - 1, ink);
     }
     popClip();
-    drawRectOutline(x, y, w, h, active ? THEME_TEXT : THEME_TEXT_DIM);
+    if (!palette) drawRectOutline(x, y, w, h, active ? THEME_TEXT : THEME_TEXT_DIM);
     return active;
+}
+
+inline bool input(float x, float y, float w, float h, InputState& state, const char* hint,
+    const TextInputOptions& options) {
+    return styledInput(x, y, w, h, state, hint, options, nullptr, false);
 }
 
 inline bool input(float x, float y, float w, float h, InputState& state, const char* hint = "") {

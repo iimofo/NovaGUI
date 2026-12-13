@@ -77,6 +77,7 @@ struct Context {
     
     // Modal dialog system
     ModalState modal;
+    WidgetId customModal = 0;
     std::map<WidgetId, int> dialogResults;
     float windowScaleX, windowScaleY;
 };

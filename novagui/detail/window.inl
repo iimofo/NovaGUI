@@ -77,12 +77,13 @@ inline bool init(int w, int h, const char* title, RendererBackend backend) {
         onKey(key, scan, action, mods);
     });
     glfwSetMouseButtonCallback(ctx.window, [](GLFWwindow* window, int button, int action, int mods) {
-        if (button != GLFW_MOUSE_BUTTON_LEFT) return;
+        const bool context = button == GLFW_MOUSE_BUTTON_RIGHT && action == GLFW_PRESS;
+        if (button != GLFW_MOUSE_BUTTON_LEFT && !context) return;
         double x, y;
         glfwGetCursorPos(window, &x, &y);
         float scaleX, scaleY;
         detail::windowCoordinateScale(scaleX, scaleY);
-        ctx.inputRouter.pending.push_back({action == GLFW_PRESS ? detail::EventKind::Press
+        ctx.inputRouter.pending.push_back({context ? detail::EventKind::Context : action == GLFW_PRESS ? detail::EventKind::Press
             : detail::EventKind::Release, 0, mods,
             static_cast<float>(x / scaleX), static_cast<float>(y / scaleY), glfwGetTime()});
     });
@@ -169,7 +170,7 @@ inline void beginFrame() {
     detail::logicalWindowSize(w, h);
     if (w > 0 && h > 0 && fbW > 0 && fbH > 0) detail::setFontDensity(fbW / w, fbH / h);
     detail::beginDrawing({w, h, fbW, fbH}, THEME_BG);
-    ctx.inputRouter.begin(ctx.modal.visible, ctx.activeMenu >= 0);
+    ctx.inputRouter.begin(ctx.modal.visible || ctx.customModal, ctx.activeMenu >= 0);
 }
 
 // Get the menu result from the last frame
