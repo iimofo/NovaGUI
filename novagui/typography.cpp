@@ -16,6 +16,8 @@
 #include <fstream>
 #include <map>
 #include <memory>
+#include <tuple>
+#include <utility>
 #include <vector>
 
 namespace tinygui {
@@ -134,30 +136,11 @@ struct PositionedGlyph {
 };
 
 struct GlyphKey {
-    FontWeight weight;
-    bool fallback;
+    std::uintptr_t face;
     FT_F26Dot6 size;
     FT_UInt index;
     auto operator<=>(const GlyphKey&) const = default;
 };
-
-unsigned nextCodepoint(std::string_view text, std::size_t& offset) {
-    const auto lead = static_cast<unsigned char>(text[offset++]);
-    if (lead < 0x80) return lead;
-    const int count = lead >= 0xf0 ? 3 : lead >= 0xe0 ? 2 : 1;
-    if (lead < 0xc2 || lead > 0xf4 || text.size() - offset < static_cast<std::size_t>(count))
-        return 0xfffd;
-    unsigned result = lead & (0x7f >> (count + 1));
-    for (int i = 0; i < count; ++i) {
-        const auto byte = static_cast<unsigned char>(text[offset + i]);
-        if ((byte & 0xc0) != 0x80) return 0xfffd;
-        result = (result << 6) | (byte & 0x3f);
-    }
-    if ((count == 2 && result < 0x800) || (count == 3 && result < 0x10000)
-        || result > 0x10ffff || (result >= 0xd800 && result <= 0xdfff)) return 0xfffd;
-    offset += count;
-    return result;
-}
 
 class Typography {
 public:
@@ -166,6 +149,7 @@ public:
     ~Typography() {
         primary.clear();
         fallback.clear();
+        systemFallback.clear();
         if (library) FT_Done_FreeType(library);
     }
 
@@ -184,20 +168,7 @@ public:
             FT_New_Memory_Face(library, detail::fallbackFont,
                 static_cast<FT_Long>(detail::fallbackFontSize), 0, &slot.handle);
         }
-        if (slot.handle) {
-            selectWeight(library, slot.handle, weight);
-            const auto* data = slot.bytes.empty() ? detail::fallbackFont : slot.bytes.data();
-            const auto size = slot.bytes.empty() ? detail::fallbackFontSize : slot.bytes.size();
-            auto* blob = hb_blob_create(reinterpret_cast<const char*>(data),
-                static_cast<unsigned>(size), HB_MEMORY_MODE_READONLY, nullptr, nullptr);
-            auto* hbFace = hb_face_create(blob, 0);
-            slot.shaper = hb_font_create(hbFace);
-            hb_ot_font_set_funcs(slot.shaper);
-            const hb_variation_t variation{HB_TAG('w', 'g', 'h', 't'), static_cast<float>(weight)};
-            hb_font_set_variations(slot.shaper, &variation, 1);
-            hb_face_destroy(hbFace);
-            hb_blob_destroy(blob);
-        }
+        if (slot.handle) prepare(slot, weight);
         return slot;
     }
 
@@ -226,105 +197,204 @@ public:
         sy = y;
     }
 
-    TextMetrics layout(std::string_view text, FontStyle style,
-        std::span<float> positions = {}, std::vector<PositionedGlyph>* quads = nullptr) {
+
+    TextLayout layout(std::string_view text, FontStyle style, float wrapWidth = 0,
+        float alignmentWidth = 0, std::vector<PositionedGlyph>* quads = nullptr) {
         auto& primaryFace = face(style.weight);
-        const auto currentFace = primaryFace.handle;
-        if (!currentFace) return {};
+        if (!primaryFace.handle) return {};
         const float size = std::clamp(std::isfinite(style.size) ? style.size : BODY_FONT.size, 1.0f, 256.0f);
         const auto logicalSize = static_cast<FT_F26Dot6>(std::lround(size * 64));
-        setSize(currentFace, logicalSize);
-        const auto scaleY = currentFace->size->metrics.y_scale;
-        const float ascent = FT_MulFix(currentFace->ascender, scaleY) / (64 * sy);
-        const float descent = -FT_MulFix(currentFace->descender, scaleY) / (64 * sy);
+        setSize(primaryFace.handle, logicalSize);
+        const auto scaleY = primaryFace.handle->size->metrics.y_scale;
+        const float ascent = FT_MulFix(primaryFace.handle->ascender, scaleY) / (64 * sy);
+        const float descent = -FT_MulFix(primaryFace.handle->descender, scaleY) / (64 * sy);
         const float lineHeight = std::max(ascent + descent,
-            FT_MulFix(currentFace->height, scaleY) / (64 * sy));
-        TextMetrics metrics{0, lineHeight, ascent + (lineHeight - ascent - descent) * 0.5f,
-            descent, lineHeight};
-        float pen = 0;
-        float baseline = metrics.baseline;
-        Face* backup = nullptr;
+            FT_MulFix(primaryFace.handle->height, scaleY) / (64 * sy));
+        TextLayout result;
+        result.metrics = {0, 0, ascent + (lineHeight - ascent - descent) * 0.5f, descent, lineHeight};
         std::unique_ptr<hb_buffer_t, decltype(&hb_buffer_destroy)> buffer(hb_buffer_create(), hb_buffer_destroy);
-        const auto shape = [&](Face& selected, std::string_view run, std::size_t start, bool tab) {
-            hb_buffer_reset(buffer.get());
-            hb_buffer_add_utf8(buffer.get(), run.data(), static_cast<int>(run.size()), 0, static_cast<int>(run.size()));
-            hb_buffer_guess_segment_properties(buffer.get());
-            hb_font_set_scale(selected.shaper, logicalSize, logicalSize);
-            constexpr hb_feature_t noLigatures[] = {
-                {HB_TAG('l', 'i', 'g', 'a'), 0, 0, HB_FEATURE_GLOBAL_END},
-                {HB_TAG('c', 'l', 'i', 'g'), 0, 0, HB_FEATURE_GLOBAL_END}
-            };
-            hb_shape(selected.shaper, buffer.get(), style.ligatures ? nullptr : noLigatures,
-                style.ligatures ? 0 : static_cast<unsigned>(std::size(noLigatures)));
-            unsigned count = 0;
-            const auto* info = hb_buffer_get_glyph_infos(buffer.get(), &count);
-            const auto* placements = hb_buffer_get_glyph_positions(buffer.get(), nullptr);
-            std::map<unsigned, float> clusters;
-            for (unsigned n = 0; n < count; ++n) {
-                const auto& placement = placements[n];
-                if (!positions.empty()) clusters.try_emplace(info[n].cluster, pen);
-                if (quads && !tab) {
-                    const auto& glyph = getGlyph(selected.handle,
-                        {style.weight, &selected != &primaryFace, logicalSize, info[n].codepoint});
-                    if (glyph.page >= 0) {
-                        quads->push_back({glyph, pen + placement.x_offset / 64.0f,
-                            baseline - placement.y_offset / 64.0f});
+
+        std::size_t paragraphStart = 0;
+        while (true) {
+            auto paragraphEnd = paragraphStart;
+            while (paragraphEnd < text.size()) {
+                const auto cp = detail::decode(text, paragraphEnd);
+                if (detail::paragraphSeparator(cp.value)) break;
+                paragraphEnd = cp.end;
+            }
+            const auto paragraph = text.substr(paragraphStart, paragraphEnd - paragraphStart);
+            const auto boundaries = graphemeBoundaries(paragraph);
+            const detail::BidiParagraph bidi(paragraph, style.direction);
+
+            auto shapeLine = [&](std::size_t start, std::size_t end, bool emit, TextLayout& target) {
+                float pen = 0;
+                const auto firstQuad = quads ? quads->size() : 0;
+                const auto firstCluster = target.clusters.size();
+                const auto line = target.lines.size();
+                const auto baseline = result.metrics.baseline + line * lineHeight;
+
+                for (const auto& run : bidi.runs(start, end - start)) {
+                    struct Segment { std::size_t start, end; hb_script_t script; Face* font; bool tab; };
+                    std::vector<Segment> segments;
+                    const auto runEnd = run.start + run.length;
+                    auto neutral = [](hb_script_t script) {
+                        return script == HB_SCRIPT_COMMON || script == HB_SCRIPT_INHERITED
+                            || script == HB_SCRIPT_UNKNOWN;
+                    };
+                    hb_script_t activeScript = HB_SCRIPT_COMMON;
+                    for (std::size_t i = run.start; i < runEnd;) {
+                        const auto cp = detail::decode(paragraph, i);
+                        const auto script = hb_unicode_script(hb_unicode_funcs_get_default(), cp.value);
+                        if (!neutral(script)) { activeScript = script; break; }
+                        i = cp.end;
+                    }
+
+                    for (auto at = run.start; at < runEnd;) {
+                        const auto next = std::upper_bound(boundaries.begin(), boundaries.end(), at);
+                        const auto limit = next == boundaries.end() ? runEnd : std::min(*next, runEnd);
+                        const auto cp = detail::decode(paragraph, at);
+                        const auto script = hb_unicode_script(hb_unicode_funcs_get_default(), cp.value);
+                        if (!neutral(script)) activeScript = script;
+                        auto fallbackScript = activeScript;
+                        if (activeScript == HB_SCRIPT_HAN && style.language.starts_with("ja"))
+                            fallbackScript = HB_SCRIPT_HIRAGANA;
+                        if (activeScript == HB_SCRIPT_HAN && style.language.starts_with("ko"))
+                            fallbackScript = HB_SCRIPT_HANGUL;
+                        auto& selected = chooseFace(primaryFace, style.weight, paragraph.substr(at, limit - at), fallbackScript);
+                        const bool tab = cp.value == '\t';
+                        if (!segments.empty() && segments.back().font == &selected
+                            && segments.back().script == activeScript && !tab && !segments.back().tab) {
+                            segments.back().end = limit;
+                        } else {
+                            segments.push_back({at, limit, activeScript, &selected, tab});
+                        }
+                        at = limit;
+                    }
+                    if (run.rtl) std::reverse(segments.begin(), segments.end());
+                    for (const auto& segment : segments) {
+                        auto& selected = *segment.font;
+                        setSize(selected.handle, logicalSize);
+                        hb_font_set_scale(selected.shaper, logicalSize, logicalSize);
+                        hb_buffer_reset(buffer.get());
+                        hb_buffer_set_direction(buffer.get(), run.rtl ? HB_DIRECTION_RTL : HB_DIRECTION_LTR);
+                        hb_buffer_set_script(buffer.get(), segment.script);
+                        hb_buffer_set_language(buffer.get(), style.language.empty() ? hb_language_get_default()
+                            : hb_language_from_string(style.language.data(), static_cast<int>(style.language.size())));
+                        if (segment.tab) hb_buffer_add_utf8(buffer.get(), " ", 1, 0, 1);
+                        else hb_buffer_add_utf8(buffer.get(), paragraph.data(), static_cast<int>(paragraph.size()),
+                            static_cast<unsigned>(segment.start), static_cast<int>(segment.end - segment.start));
+                        constexpr hb_feature_t noLigatures[] = {
+                            {HB_TAG('l','i','g','a'), 0, 0, HB_FEATURE_GLOBAL_END},
+                            {HB_TAG('c','l','i','g'), 0, 0, HB_FEATURE_GLOBAL_END}
+                        };
+                        hb_shape(selected.shaper, buffer.get(), style.ligatures ? nullptr : noLigatures,
+                            style.ligatures ? 0 : 2);
+                        unsigned count = 0;
+                        const auto* info = hb_buffer_get_glyph_infos(buffer.get(), &count);
+                        const auto* placements = hb_buffer_get_glyph_positions(buffer.get(), nullptr);
+                        std::map<std::size_t, std::pair<float, float>> boxes;
+                        for (unsigned n = 0; n < count; ++n) {
+                            const auto& placement = placements[n];
+                            const auto cluster = segment.tab ? segment.start : info[n].cluster;
+                            const auto step = placement.x_advance / 64.0f * (segment.tab ? 4 : 1);
+                            auto& box = boxes.try_emplace(cluster, pen, pen).first->second;
+                            box.second = pen + step;
+                            if (emit && quads && !segment.tab) {
+                                const auto& glyph = getGlyph(selected.handle, {reinterpret_cast<std::uintptr_t>(&selected),
+                                    logicalSize, info[n].codepoint});
+                                if (glyph.page >= 0) quads->push_back({glyph, pen + placement.x_offset / 64.0f,
+                                    baseline - placement.y_offset / 64.0f});
+                            }
+                            pen += step;
+                        }
+                        for (auto it = boxes.begin(); it != boxes.end(); ++it) {
+                            const auto next = std::next(it);
+                            const auto boxEnd = next == boxes.end() ? segment.end : next->first;
+                            const auto begin = std::lower_bound(boundaries.begin(), boundaries.end(), it->first);
+                            const auto finish = std::lower_bound(begin, boundaries.end(), boxEnd);
+                            const auto steps = finish - begin;
+                            for (auto b = begin; b != finish; ++b) {
+                                const float index = static_cast<float>(b - begin);
+                                const float u = index / steps, v = (index + 1) / steps;
+                                const auto [left, right] = it->second;
+                                target.clusters.push_back({paragraphStart + *b, paragraphStart + *(b + 1), line,
+                                    std::lerp(left, right, run.rtl ? 1 - v : u),
+                                    std::lerp(left, right, run.rtl ? 1 - u : v), run.rtl});
+                            }
+                        }
                     }
                 }
-                pen += placement.x_advance / 64.0f * (tab ? 4 : 1);
-            }
-            if (start < positions.size()) {
-                for (auto it = clusters.begin(); it != clusters.end(); ++it) {
-                    const auto next = std::next(it);
-                    const auto end = next == clusters.end() ? run.size() : next->first;
-                    for (auto offset = it->first; offset < end && start + offset < positions.size(); ++offset)
-                        positions[start + offset] = it->second;
+                const float offset = bidi.direction() == TextDirection::RTL ? std::max(0.0f, alignmentWidth - pen) : 0;
+                for (std::size_t i = firstCluster; i < target.clusters.size(); ++i) {
+                    target.clusters[i].left += offset;
+                    target.clusters[i].right += offset;
                 }
-            }
-        };
+                if (emit && quads) {
+                    for (std::size_t i = firstQuad; i < quads->size(); ++i) (*quads)[i].x += offset;
+                }
+                target.lines.push_back({paragraphStart + start, paragraphStart + end, pen, offset, bidi.direction()});
+                target.metrics.width = std::max(target.metrics.width, pen);
+            };
 
-        for (std::size_t offset = 0; offset < text.size();) {
-            const auto start = offset;
-            const auto codepoint = nextCodepoint(text, offset);
-            if (codepoint == '\r' || codepoint == '\n') {
-                if (start < positions.size()) positions[start] = pen;
-                if (codepoint == '\n') {
-                    metrics.width = std::max(metrics.width, pen);
-                    metrics.height += lineHeight;
-                    baseline += lineHeight;
-                    pen = 0;
+            auto lineStart = std::size_t{};
+            while (true) {
+                auto lineEnd = lineStart;
+                while (lineEnd < paragraph.size()) {
+                    const auto cp = detail::decode(paragraph, lineEnd);
+                    if (cp.value == 0x2028) break;
+                    lineEnd = cp.end;
                 }
-                continue;
+                if (wrapWidth <= 0 || lineStart == lineEnd) {
+                    shapeLine(lineStart, lineEnd, true, result);
+                } else {
+                    TextLayout probe;
+                    shapeLine(lineStart, lineEnd, false, probe);
+                    std::sort(probe.clusters.begin(), probe.clusters.end(),
+                        [](const VisualCluster& a, const VisualCluster& b) { return a.start < b.start; });
+                    auto begin = static_cast<std::size_t>(std::lower_bound(boundaries.begin(), boundaries.end(), lineStart)
+                        - boundaries.begin());
+                    const auto last = static_cast<std::size_t>(std::lower_bound(boundaries.begin(), boundaries.end(), lineEnd)
+                        - boundaries.begin());
+                    while (begin < last) {
+                        float width = 0;
+                        std::size_t end = begin, preferred = begin;
+                        auto cluster = std::lower_bound(probe.clusters.begin(), probe.clusters.end(), paragraphStart + boundaries[begin],
+                            [](const VisualCluster& c, std::size_t byte) { return c.start < byte; });
+                        while (end < last) {
+                            float advance = 0;
+                            if (cluster != probe.clusters.end() && cluster->start == paragraphStart + boundaries[end]) {
+                                advance = cluster->right - cluster->left;
+                                ++cluster;
+                            }
+                            if (end > begin && width + advance > wrapWidth) {
+                                if (preferred > begin) end = preferred;
+                                break;
+                            }
+                            width += advance;
+                            if (detail::lineOpportunity(detail::decode(paragraph, boundaries[end]).value)) preferred = end + 1;
+                            ++end;
+                        }
+                        shapeLine(boundaries[begin], boundaries[end], true, result);
+                        begin = end;
+                    }
+                }
+                if (lineEnd == paragraph.size()) break;
+                lineStart = detail::decode(paragraph, lineEnd).end;
             }
-            if (codepoint == '\t') {
-                shape(primaryFace, " ", start, true);
-                continue;
-            }
-            const bool missing = !FT_Get_Char_Index(currentFace, codepoint);
-            while (offset < text.size()) {
-                auto next = offset;
-                const auto cp = nextCodepoint(text, next);
-                if (cp == '\r' || cp == '\n' || cp == '\t'
-                    || missing != (FT_Get_Char_Index(currentFace, cp) == 0)) break;
-                offset = next;
-            }
-            if (missing && !backup) {
-                backup = &face(style.weight, true);
-                if (backup->handle) setSize(backup->handle, logicalSize);
-            }
-            auto& selected = missing && backup->handle ? *backup : primaryFace;
-            shape(selected, text.substr(start, offset - start), start, false);
+
+            if (paragraphEnd == text.size()) break;
+            paragraphStart = detail::decode(text, paragraphEnd).end;
+            if (text[paragraphEnd] == '\r' && paragraphStart < text.size() && text[paragraphStart] == '\n') ++paragraphStart;
         }
-        if (text.size() < positions.size()) positions[text.size()] = pen;
-        metrics.width = std::max(metrics.width, pen);
-        return metrics;
+        result.metrics.height = result.lines.size() * lineHeight;
+        return result;
     }
 
-    void draw(float x, float y, std::string_view text, FontStyle style,
-        float red, float green, float blue, float alpha) {
+    void draw(float x, float y, std::string_view text, FontStyle style, float red, float green,
+        float blue, float alpha, float wrapWidth, float alignmentWidth) {
         if (text.empty()) return;
         std::vector<PositionedGlyph> quads;
-        layout(text, style, {}, &quads);
+        layout(text, style, wrapWidth, alignmentWidth, &quads);
         for (const auto& quad : quads) {
             const auto& glyph = quad.glyph;
             const Rect rect{x + quad.x + glyph.left / sx, y + quad.baseline - glyph.top / sy,
@@ -336,6 +406,87 @@ public:
     }
 
 private:
+
+    void prepare(Face& slot, FontWeight weight) {
+        selectWeight(library, slot.handle, weight);
+        const auto* data = slot.bytes.empty() ? detail::fallbackFont : slot.bytes.data();
+        const auto size = slot.bytes.empty() ? detail::fallbackFontSize : slot.bytes.size();
+        auto* blob = hb_blob_create(reinterpret_cast<const char*>(data),
+            static_cast<unsigned>(size), HB_MEMORY_MODE_READONLY, nullptr, nullptr);
+        auto* hbFace = hb_face_create(blob, 0);
+        slot.shaper = hb_font_create(hbFace);
+        hb_ot_font_set_funcs(slot.shaper);
+        const hb_variation_t variation{HB_TAG('w', 'g', 'h', 't'), static_cast<float>(weight)};
+        hb_font_set_variations(slot.shaper, &variation, 1);
+        hb_face_destroy(hbFace);
+        hb_blob_destroy(blob);
+    }
+
+    Face& chooseFace(Face& main, FontWeight weight, std::string_view cluster, hb_script_t script) {
+        const auto covers = [&](const Face& font) {
+            if (!font.handle) return false;
+            for (std::size_t i = 0; i < cluster.size();) {
+                const auto cp = detail::decode(cluster, i);
+                i = cp.end;
+                const auto category = hb_unicode_general_category(hb_unicode_funcs_get_default(), cp.value);
+                if (category == HB_UNICODE_GENERAL_CATEGORY_FORMAT || cp.value == '\t'
+                    || (cp.value >= 0xfe00 && cp.value <= 0xfe0f)
+                    || (cp.value >= 0xe0100 && cp.value <= 0xe01ef)) continue;
+                if (!FT_Get_Char_Index(font.handle, cp.value)) return false;
+            }
+            return true;
+        };
+        if (covers(main)) return main;
+        auto& bundled = face(weight, true);
+        if (covers(bundled)) return bundled;
+        const auto key = std::tuple{weight, script, std::string(cluster)};
+        if (const auto cached = fallbackMatches.find(key); cached != fallbackMatches.end())
+            return cached->second ? *cached->second : main;
+        std::initializer_list<const char*> names{};
+        static const auto arabic = {"tahoma.ttf", "arabtype.ttf", "arial.ttf", "geeza pro.ttc",
+            "notosansarabic-regular.ttf", "notonaskharabic-regular.ttf", "dejavusans.ttf"};
+        static const auto japanese = {"yugothr.ttc", "meiryo.ttc", "hiragino sans w3.ttc", "notosanscjk-regular.ttc", "notosansjp-regular.otf", "msyh.ttc"};
+        static const auto korean = {"malgun.ttf", "apple sd gothic neo.ttc", "notosanskr-regular.otf",
+            "notosanscjk-regular.ttc", "nanumgothic.ttf"};
+        static const auto han = {"msyh.ttc", "simsun.ttc", "pingfang.ttc", "stheiti light.ttc",
+            "notosanscjk-regular.ttc", "notosanssc-regular.otf", "wenquanyi zen hei.ttc", "yugothr.ttc"};
+        static const auto other = {"seguisym.ttf", "arial.ttf", "dejavusans.ttf", "arial unicode.ttf",
+            "notosanssymbols2-regular.ttf", "tahoma.ttf"};
+        if (script == HB_SCRIPT_ARABIC) names = arabic;
+        else if (script == HB_SCRIPT_HIRAGANA || script == HB_SCRIPT_KATAKANA) names = japanese;
+        else if (script == HB_SCRIPT_HANGUL) names = korean;
+        else if (script == HB_SCRIPT_HAN || script == HB_SCRIPT_BOPOMOFO) names = han;
+        else names = other;
+        const auto findFace = [&](const fs::path& path) -> Face* {
+            const auto faceKey = std::pair{path, weight};
+            const auto found = systemFallback.find(faceKey);
+            if (found != systemFallback.end())
+                return covers(found->second) ? &found->second : nullptr;
+
+            // Probe one file at a time. Retain rasterizer and shaping data only
+            // for a face that covers the entire grapheme.
+            Face candidate;
+            if (!open(candidate, path) || !covers(candidate)) return nullptr;
+            auto& stored = systemFallback.try_emplace(faceKey).first->second;
+            stored.bytes.swap(candidate.bytes);
+            stored.handle = std::exchange(candidate.handle, nullptr);
+            prepare(stored, weight);
+            return &stored;
+        };
+        Face* selected = nullptr;
+        for (const auto* name : names) {
+            const auto path = files.find(name);
+            if (path != files.end() && (selected = findFace(path->second))) break;
+        }
+        if (!selected) {
+            for (const auto& [name, path] : files)
+                if ((selected = findFace(path))) break;
+        }
+        if (fallbackMatches.size() >= 4096) fallbackMatches.clear();
+        fallbackMatches.emplace(key, selected);
+        return selected ? *selected : main;
+    }
+
     bool open(Face& slot, const fs::path& path) const {
         std::ifstream file(path, std::ios::binary | std::ios::ate);
         const auto size = file ? static_cast<std::streamoff>(file.tellg()) : 0;
@@ -430,6 +581,8 @@ private:
     std::map<std::string, fs::path> files;
     fs::path custom;
     std::map<FontWeight, Face> primary, fallback;
+    std::map<std::pair<fs::path, FontWeight>, Face> systemFallback;
+    std::map<std::tuple<FontWeight, hb_script_t, std::string>, Face*> fallbackMatches;
     std::map<GlyphKey, Glyph> glyphs;
     std::vector<AtlasPage> pages;
     float sx = 1, sy = 1;
@@ -442,7 +595,11 @@ Typography& typography() {
 }
 
 TextMetrics measureText(std::string_view text, FontStyle style) {
-    return typography().layout(text, style);
+    return typography().layout(text, style).metrics;
+}
+
+TextLayout layoutText(std::string_view text, FontStyle style, float wrapWidth, float alignmentWidth) {
+    return typography().layout(text, style, wrapWidth, alignmentWidth);
 }
 
 const char* fontFamily(FontWeight weight) {
@@ -457,12 +614,18 @@ void setFontDensity(float x, float y) { typography().density(x, y); }
 void releaseFontAtlas() { typography().release(); }
 
 void drawText(float x, float y, std::string_view text, FontStyle style,
-    float red, float green, float blue, float alpha) {
-    typography().draw(x, y, text, style, red, green, blue, alpha);
+    float red, float green, float blue, float alpha, float wrapWidth, float alignmentWidth) {
+    typography().draw(x, y, text, style, red, green, blue, alpha, wrapWidth, alignmentWidth);
 }
 
 float textCaretPositions(std::string_view text, FontStyle style, std::span<float> positions) {
-    return typography().layout(text, style, positions).width;
+    const auto layout = layoutText(text, style);
+    for (const auto& cluster : layout.clusters) {
+        for (auto i = cluster.start; i < std::min(cluster.end, positions.size()); ++i)
+            positions[i] = cluster.rtl ? cluster.right : cluster.left;
+    }
+    if (text.size() < positions.size() && !layout.lines.empty()) positions[text.size()] = layout.lines.back().width;
+    return layout.metrics.width;
 }
 }
 }

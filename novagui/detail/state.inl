@@ -27,24 +27,6 @@ inline const Color THEME_SELECTION(0.25f, 0.45f, 0.85f, 1.0f);    // Text select
 inline const Color THEME_TEXT(1.0f, 1.0f, 1.0f, 1.0f);            // Normal text
 inline const Color THEME_TEXT_DIM(0.7f, 0.7f, 0.7f, 1.0f);        // Disabled/hint text
 
-// Input field state
-struct InputState {
-    char text[TINYGUI_MAX_TEXT];
-    int caret;
-    int selAnchor;
-    bool selecting;
-    double blinkStart;
-    float scrollOffset; // Horizontal scroll offset for long text
-    
-    InputState() {
-        text[0] = 0;
-        caret = selAnchor = 0;
-        selecting = false;
-        blinkStart = 0.0;
-        scrollOffset = 0.0f;
-    }
-};
-
 // Image data structure
 struct ImageData {
     unsigned int textureID;
@@ -55,35 +37,17 @@ struct ImageData {
     ImageData() : textureID(0), width(0), height(0), loaded(false) {}
 };
 
-// Multi-line text area state
-struct TextAreaState {
-    char text[TINYGUI_MAX_TEXT * 4]; // Larger buffer for multi-line
-    int caret;
-    int selAnchor;
-    bool selecting;
-    double blinkStart;
-    float scrollY;
-    
-    TextAreaState() {
-        text[0] = 0;
-        caret = selAnchor = 0;
-        selecting = false;
-        blinkStart = 0.0;
-        scrollY = 0.0f;
-    }
-};
-
 // Modal dialog state
 struct ModalState {
     bool visible;
-    char title[256];
-    char message[512];
+    std::string title;
+    std::string message;
+    WidgetId request = 0;
     int result; // 0=none, 1=ok, 2=cancel, 3=yes, 4=no
     int type;   // 0=alert, 1=confirm, 2=yesno
     
     ModalState() {
         visible = false;
-        title[0] = message[0] = 0;
         result = type = 0;
     }
 };
@@ -94,8 +58,7 @@ struct Context {
     bool mouseDown;
     bool mousePressed;
     
-    // Active input field
-    InputState* activeInput;
+    detail::InputRouter inputRouter;
     
     // Layout state
     float layoutX, layoutY;  // Current layout position
@@ -114,6 +77,7 @@ struct Context {
     
     // Modal dialog system
     ModalState modal;
+    std::map<WidgetId, int> dialogResults;
     float windowScaleX, windowScaleY;
 };
 

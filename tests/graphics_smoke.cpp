@@ -12,8 +12,10 @@ void press(float x, float y) {
     tinygui::ctx.mouseX = x;
     tinygui::ctx.mouseY = y;
     tinygui::ctx.mousePressed = true;
+    tinygui::ctx.inputRouter.syntheticConsumed = false;
     tinygui::ctx.mouseDown = true;
 }
+
 }
 
 int main(int argc, char** argv) {
@@ -107,9 +109,59 @@ int main(int argc, char** argv) {
     image(20, 220, 64, 64, "demo");
     image(90, 220, 64, 64, "checker");
     alert("Smoke test", "Dismiss the alert");
+    endFrame();
+    beginFrame();
     press(logicalWidth * 0.5f, logicalHeight * 0.5f + 65);
+    ok &= check(!button(logicalWidth * 0.5f - 25, logicalHeight * 0.5f + 50, 50, 30, "Behind"),
+        "Modal click reached an underlying widget");
     endFrame();
     ok &= check(!isModalVisible(), "Alert did not dismiss");
+
+    const char* choices[]{"One", "Two"};
+    bool popup = false, underlying = false;
+    int selection = 0;
+    beginFrame();
+    press(40, 40);
+    dropdown(20, 20, 130, 30, choices, 2, selection, popup);
+    ok &= check(popup, "Dropdown did not open");
+    endFrame();
+    beginFrame();
+    press(225, 45);
+    ok &= check(!checkbox(215, 35, 20, "Behind popup", underlying) && !underlying,
+        "Outside popup click reached an underlying widget");
+    dropdown(20, 20, 130, 30, choices, 2, selection, popup);
+    ok &= check(!popup, "Outside click did not dismiss the popup");
+    endFrame();
+
+    const auto request = widgetId("smoke-confirm");
+    beginFrame();
+    openConfirm(request, "Confirm", "Accept this request");
+    endFrame();
+    onKey(GLFW_KEY_ENTER, 0, GLFW_PRESS, 0);
+    beginFrame();
+    endFrame();
+    ok &= check(takeDialogResult(request) == DialogResult::Accepted
+        && takeDialogResult(request) == DialogResult::Pending, "Dialog result was lost or delivered twice");
+
+    ctx.mousePressed = false;
+    ctx.mouseDown = false;
+    InputState editor;
+    beginFrame();
+    input(20, 50, 250, 35, editor, "Unicode editor");
+    endFrame();
+    focusWidget(editor.identity.value);
+    onChar(0x0645);
+    onChar(0x0651);
+    beginFrame();
+    input(20, 50, 250, 35, editor);
+    endFrame();
+    ok &= check(editor.text == "\xd9\x85\xd9\x91" && graphemeBoundaries(editor.text).size() == 2,
+        "Queued Unicode callbacks did not reach the focused editor");
+    onKey(GLFW_KEY_BACKSPACE, 0, GLFW_PRESS, 0);
+    beginFrame();
+    input(20, 50, 250, 35, editor);
+    endFrame();
+    ok &= check(editor.text.empty(), "Queued backspace split a combining cluster");
     const GLenum error = glGetError();
     if (error != GL_NO_ERROR) std::fprintf(stderr, "OpenGL error: 0x%x\n", error);
     ok &= error == GL_NO_ERROR;
@@ -119,7 +171,7 @@ int main(int argc, char** argv) {
     ok &= check(textureValid(retained) && !createTexture(2, 2, rgba), "Texture validation failed");
     shutdown();
     ok &= check(!textureValid(retained), "Texture survived destruction of its context");
-    ok &= check(windowShouldClose() && ctx.imageCache.empty() && !ctx.activeInput,
+    ok &= check(windowShouldClose() && ctx.imageCache.empty() && !focusedWidget(),
         "Shutdown left stale context state");
     ok &= check(init(800, 600, "NovaGUI reinitialization", backend), "Reinitialization failed");
     shutdown();

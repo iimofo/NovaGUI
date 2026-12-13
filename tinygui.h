@@ -18,6 +18,7 @@
 
 #include "novagui/typography.h"
 #include "novagui/detail/draw_list.h"
+#include "novagui/detail/input_router.h"
 
 // Include STB Image for loading image files
 #define STB_IMAGE_STATIC
@@ -28,6 +29,7 @@
 #include <cstdio>
 #include <cmath>
 #include <algorithm>
+#include <bit>
 #include <array>
 #include <map>
 #include <string>
@@ -41,6 +43,7 @@ namespace tinygui {
 #include "novagui/detail/drawing.inl"
 #include "novagui/detail/images.inl"
 #include "novagui/detail/widgets.inl"
+#include "novagui/detail/text_widget.inl"
 #include "novagui/detail/layout.inl"
 #include "novagui/detail/menus.inl"
 #include "novagui/detail/dialogs.inl"

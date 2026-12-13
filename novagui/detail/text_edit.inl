@@ -1,134 +1,145 @@
-// ============== Helpers for text editing ==============
-inline int textLen(InputState* input) {
-    if (!input) return 0;
-    return (int)std::strlen(input->text);
+inline WidgetId widgetId(std::string_view name, WidgetId scope = 0) {
+    WidgetId hash = 14695981039346656037ull ^ scope;
+    for (const unsigned char c : name) hash = (hash ^ c) * 1099511628211ull;
+    return hash | (WidgetId{1} << 63);
 }
 
-inline int clampIndex(int i, InputState* input) {
-    int len = textLen(input);
-    return std::max(0, std::min(i, len));
+inline WidgetId focusedWidget() { return ctx.inputRouter.focus; }
+inline void focusWidget(WidgetId id) { ctx.inputRouter.focus = id; }
+
+namespace detail {
+struct InputScope {
+    InputLayer previous;
+    explicit InputScope(InputLayer layer) : previous(ctx.inputRouter.layer) { ctx.inputRouter.layer = layer; }
+    ~InputScope() { ctx.inputRouter.layer = previous; }
+};
+
+inline WidgetId positionId(std::string_view kind, float x, float y, WidgetId key = 0) {
+    const auto a = std::bit_cast<std::uint32_t>(x);
+    const auto b = std::bit_cast<std::uint32_t>(y);
+    return widgetId(kind, ((static_cast<WidgetId>(a) << 32) | b) ^ key);
 }
 
-inline bool hasSelection(InputState* input) {
-    if (!input) return false;
-    return input->caret != input->selAnchor;
+inline Rect clippedHit(Rect hit) {
+    const auto clip = currentClip();
+    const float x = std::max(hit.x, clip.x), y = std::max(hit.y, clip.y);
+    return {x, y, std::min(hit.x + hit.width, clip.x + clip.width) - x,
+        std::min(hit.y + hit.height, clip.y + clip.height) - y};
 }
 
-inline void resetBlink(InputState* input) {
-    if (!input) return;
-    input->blinkStart = glfwGetTime();
+inline bool hit(Rect r, float x, float y) {
+    return x >= r.x && y >= r.y && x < r.x + r.width && y < r.y + r.height;
 }
 
-inline void setCaret(InputState* input, int pos, bool keepSelection) {
-    if (!input) return;
-    pos = clampIndex(pos, input);
-    input->caret = pos;
-    if (!keepSelection) input->selAnchor = pos;
-    resetBlink(input);
+inline void registerWidget(WidgetId id, Rect rect) {
+    if (id) ctx.inputRouter.registerFocus(id, clippedHit(rect));
 }
 
-inline void deleteSelectionRange(InputState* input) {
-    if (!input || !hasSelection(input)) return;
-    int a = std::min(input->selAnchor, input->caret);
-    int b = std::max(input->selAnchor, input->caret);
-    int len = textLen(input);
-    std::memmove(input->text + a, input->text + b, (size_t)(len - b + 1)); // include null terminator
-    input->caret = input->selAnchor = a;
-    resetBlink(input);
+inline bool widgetHovered(WidgetId id, Rect rect) {
+    const auto& router = ctx.inputRouter;
+    return router.permitted(router.layer, id) && (!router.capture || router.capture == id)
+        && hit(clippedHit(rect), ctx.mouseX, ctx.mouseY);
 }
 
-// Compute per-character widths and cumulative positions
-// Returns length actually processed.
-inline int computeCharWidths(const char* text, float scale,
-                            float* charWidths, float* cumWidths, int maxChars,
-                            float* outTotalWidth) {
-    const std::string_view value = text ? text : "";
-    const auto len = static_cast<int>(std::min(value.size(), static_cast<std::size_t>(std::max(maxChars, 0))));
-    std::array<float, TINYGUI_MAX_TEXT> localPositions{};
-    std::vector<float> largePositions;
-    std::span<float> positions = localPositions;
-    if (len >= TINYGUI_MAX_TEXT) {
-        largePositions.resize(static_cast<std::size_t>(len) + 1);
-        positions = largePositions;
+inline bool anyPressOutside(Rect rect) {
+    const auto& router = ctx.inputRouter;
+    for (const auto& event : router.frame)
+        if (!event.consumed && event.kind == EventKind::Press && !hit(rect, event.x, event.y)) return true;
+    return router.frame.empty() && ctx.mousePressed && !router.syntheticConsumed
+        && !hit(rect, ctx.mouseX, ctx.mouseY);
+}
+
+inline bool takePress(WidgetId id, Rect rect, InputEvent* result = nullptr, bool capture = false) {
+    auto& router = ctx.inputRouter;
+    if (!router.permitted(router.layer, id) || (router.capture && router.capture != id)) return false;
+    const auto clipped = clippedHit(rect);
+    for (auto& event : router.frame) {
+        if (event.consumed || event.kind != EventKind::Press || (event.target && event.target != id)
+            || !hit(clipped, event.x, event.y)) continue;
+        event.consumed = true;
+        if (id) router.focus = id;
+        if (id && capture) router.capture = id;
+        if (result) *result = event;
+        return true;
     }
+    // Retain direct pointer injection for existing applications and graphics tests.
+    if (router.frame.empty() && ctx.mousePressed && !router.syntheticConsumed && hit(clipped, ctx.mouseX, ctx.mouseY)) {
+        router.syntheticConsumed = true;
+        if (id) router.focus = id;
+        if (id && capture) router.capture = id;
+        if (result) *result = {EventKind::Press, 0, 0, ctx.mouseX, ctx.mouseY, glfwGetTime()};
+        return true;
+    }
+    return false;
+}
+
+inline bool activationKey(WidgetId id) {
+    auto& router = ctx.inputRouter;
+    return router.focus == id && router.permitted(router.layer, id)
+        && (router.takeKey(id, GLFW_KEY_ENTER) || router.takeKey(id, GLFW_KEY_SPACE));
+}
+
+inline bool overlayKey(int key) {
+    auto& router = ctx.inputRouter;
+    if (!router.permitted(router.layer)) return false;
+    for (auto& event : router.frame) {
+        if (!event.consumed && event.kind == EventKind::Key && event.value == key) {
+            event.consumed = true;
+            return true;
+        }
+    }
+    return false;
+}
+}
+
+inline int textLen(InputState* state) { return state ? static_cast<int>(state->text.size()) : 0; }
+
+inline int clampIndex(int i, InputState* state) {
+    if (!state) return 0;
+    const auto boundaries = graphemeBoundaries(state->text);
+    const auto next = std::upper_bound(boundaries.begin(), boundaries.end(), static_cast<std::size_t>(std::max(0, i)));
+    return static_cast<int>(*std::prev(next));
+}
+
+inline bool hasSelection(InputState* state) { return state && state->caret != state->selAnchor; }
+inline void resetBlink(InputState* state) { if (state) state->blinkStart = glfwGetTime(); }
+
+inline void setCaret(InputState* state, int pos, bool keepSelection) {
+    if (!state) return;
+    state->caret = clampIndex(pos, state);
+    if (!keepSelection) state->selAnchor = state->caret;
+    state->visualAffinity = false;
+    state->preferredX = -1;
+    resetBlink(state);
+}
+
+inline void deleteSelectionRange(InputState* state) {
+    if (state) replaceSelection(*state, {});
+}
+
+inline int computeCharWidths(const char* text, float scale, float* charWidths,
+    float* cumWidths, int maxChars, float* outTotalWidth) {
+    const std::string_view value = text ? text : "";
+    const auto len = std::min(value.size(), static_cast<std::size_t>(std::max(maxChars, 0)));
+    std::vector<float> positions(len + 1);
     const auto width = detail::textCaretPositions(value.substr(0, len),
-        {detail::INPUT_FONT.size * scale / TINYGUI_LABEL_SCALE, FontWeight::Regular, false}, positions);
-    for (int i = 0; i < len; ++i) {
+        {BODY_FONT.size * scale / TINYGUI_LABEL_SCALE, FontWeight::Regular, false}, positions);
+    for (std::size_t i = 0; i < len; ++i) {
         charWidths[i] = positions[i + 1] - positions[i];
         cumWidths[i] = positions[i];
     }
     if (outTotalWidth) *outTotalWidth = width;
-    return len;
+    return static_cast<int>(len);
 }
 
-// ==================== Character and Key handling ====================
-inline void addCharToInput(unsigned int codepoint) {
-    if (!ctx.activeInput) return;
-    if (codepoint < 32 || codepoint > 126) return; // printable ASCII only
-    if (hasSelection(ctx.activeInput)) deleteSelectionRange(ctx.activeInput);
-
-    int len = textLen(ctx.activeInput);
-    if (len >= TINYGUI_MAX_TEXT - 1) return;
-
-    int pos = clampIndex(ctx.activeInput->caret, ctx.activeInput);
-    std::memmove(ctx.activeInput->text + pos + 1, ctx.activeInput->text + pos, (size_t)(len - pos + 1)); // includes null
-    ctx.activeInput->text[pos] = (char)codepoint;
-    ctx.activeInput->caret = ctx.activeInput->selAnchor = pos + 1;
-    resetBlink(ctx.activeInput);
+inline void onChar(unsigned int codepoint) {
+    if (codepoint <= 0x10ffff)
+        ctx.inputRouter.pending.push_back({detail::EventKind::Text, static_cast<int>(codepoint)});
 }
+inline void addCharToInput(unsigned int codepoint) { onChar(codepoint); }
 
-inline void onChar(unsigned int codepoint) { addCharToInput(codepoint); }
-
-inline void handleKey(int key, int action, int mods) {
-    if (!ctx.activeInput) return;
-    if (!(action == GLFW_PRESS || action == GLFW_REPEAT)) return;
-
-    bool shift = (mods & GLFW_MOD_SHIFT) != 0;
-    int len = textLen(ctx.activeInput);
-
-    auto moveTo = [&](int pos) {
-        pos = clampIndex(pos, ctx.activeInput);
-        if (!shift) ctx.activeInput->selAnchor = pos;
-        ctx.activeInput->caret = pos;
-        resetBlink(ctx.activeInput);
-    };
-
-    switch (key) {
-        case GLFW_KEY_LEFT:
-            if (hasSelection(ctx.activeInput) && !shift) moveTo(std::min(ctx.activeInput->selAnchor, ctx.activeInput->caret));
-            else moveTo(ctx.activeInput->caret - 1);
-            break;
-        case GLFW_KEY_RIGHT:
-            if (hasSelection(ctx.activeInput) && !shift) moveTo(std::max(ctx.activeInput->selAnchor, ctx.activeInput->caret));
-            else moveTo(ctx.activeInput->caret + 1);
-            break;
-        case GLFW_KEY_HOME: moveTo(0); break;
-        case GLFW_KEY_END:  moveTo(len); break;
-        case GLFW_KEY_BACKSPACE:
-            if (hasSelection(ctx.activeInput)) {
-                deleteSelectionRange(ctx.activeInput);
-            } else if (ctx.activeInput->caret > 0) {
-                std::memmove(ctx.activeInput->text + ctx.activeInput->caret - 1,
-                             ctx.activeInput->text + ctx.activeInput->caret,
-                             (size_t)(len - ctx.activeInput->caret + 1)); // includes null
-                ctx.activeInput->caret--; ctx.activeInput->selAnchor = ctx.activeInput->caret;
-                resetBlink(ctx.activeInput);
-            }
-            break;
-        case GLFW_KEY_DELETE:
-            if (hasSelection(ctx.activeInput)) {
-                deleteSelectionRange(ctx.activeInput);
-            } else if (ctx.activeInput->caret < len) {
-                std::memmove(ctx.activeInput->text + ctx.activeInput->caret,
-                             ctx.activeInput->text + ctx.activeInput->caret + 1,
-                             (size_t)(len - ctx.activeInput->caret)); // includes null
-                resetBlink(ctx.activeInput);
-            }
-            break;
-        default: break;
-    }
+inline void onKey(int key, int, int action, int mods) {
+    if (action == GLFW_PRESS || action == GLFW_REPEAT)
+        ctx.inputRouter.pending.push_back({detail::EventKind::Key, key, mods});
 }
-
-inline void onKey(int key, int /*scancode*/, int action, int mods) {
-    handleKey(key, action, mods);
-}
+inline void handleKey(int key, int action, int mods) { onKey(key, 0, action, mods); }

@@ -132,10 +132,10 @@ int main() {
         
         // Display input field contents
         char inputDisplayText[300];
-        snprintf(inputDisplayText, sizeof(inputDisplayText), "Input1: '%s'", input1.text);
+        snprintf(inputDisplayText, sizeof(inputDisplayText), "Input1: '%s'", input1.text.c_str());
         tinygui::label(50, menuOffset + 245, inputDisplayText, 2.0f, tinygui::COLOR_CYAN);
         
-        snprintf(inputDisplayText, sizeof(inputDisplayText), "Input2: '%s'", input2.text);
+        snprintf(inputDisplayText, sizeof(inputDisplayText), "Input2: '%s'", input2.text.c_str());
         tinygui::label(50, menuOffset + 275, inputDisplayText, 2.0f, tinygui::COLOR_CYAN);
 
         tinygui::endFrame(); // Automatically handles dropdown menus!
@@ -174,7 +174,7 @@ static tinygui::InputState myInput;
 tinygui::input(x, y, width, height, myInput, "Hint text...");
 
 // Access the text
-printf("User typed: %s\n", myInput.text);
+printf("User typed: %s\n", myInput.text.c_str());
 ```
 
 ### ☑️ **Checkboxes**
@@ -338,6 +338,25 @@ The benchmark prints measurements for 100, 1,000 and 10,000 widgets on both
 backends. Applications can select a backend with the four-argument
 `tinygui::init` overload and access timings through `tinygui::rendererStats()`.
 
+### Unicode and input
+
+`novagui_unicode_showcase` demonstrates multilingual rendering, selectable
+paragraph direction, single-line and multiline editors, clipboard commands,
+and popup and modal interaction. Use Tab and Shift+Tab to move focus.
+
+```cpp
+tinygui::InputState message;
+tinygui::TextInputOptions options;
+options.direction = tinygui::TextDirection::RTL;
+options.maxGraphemes = 140;
+tinygui::input(20, 20, 400, 36, message, "Message", options);
+```
+
+`InputState::text` stores UTF-8 in `std::string`. Pass `text.c_str()` to C
+APIs. Initialization installs the GLFW input callbacks automatically.
+Applications that supply their own GLFW character or key callbacks can
+still forward events to `tinygui::onChar` and `tinygui::onKey`.
+
 
 ## 📁 **File Structure**
 ```
@@ -400,8 +419,8 @@ int main() {
         tinygui::progressBar(50, menuHeight + 220, 200, 15, volume, tinygui::COLOR_GREEN);
         
         if (tinygui::button(50, menuHeight + 260, 100, 35, "Save Settings")) {
-            printf("Name: %s\n", nameInput.text);
-            printf("Email: %s\n", emailInput.text);
+            printf("Name: %s\n", nameInput.text.c_str());
+            printf("Email: %s\n", emailInput.text.c_str());
             printf("Notifications: %s\n", notifications ? "ON" : "OFF");
             printf("Volume: %.2f\n", volume);
         }

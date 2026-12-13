@@ -16,6 +16,8 @@ inline float menuPositions[10]; // Support up to 10 menus
 // Draw menu bar
 inline bool menuBar(const char** menuTitles, int menuCount) {
     if (!ctx.menuBarVisible) return false;
+    auto& router = ctx.inputRouter;
+    detail::InputScope inputScope(ctx.activeMenu >= 0 ? detail::InputLayer::Menu : detail::InputLayer::Content);
     
     float windowW, windowH;
     detail::logicalWindowSize(windowW, windowH);
@@ -34,7 +36,10 @@ inline bool menuBar(const char** menuTitles, int menuCount) {
         // Store menu position for dropdown alignment
         menuPositions[i] = currentX;
         
-        bool hovered = pointInRect(ctx.mouseX, ctx.mouseY, currentX, 0, menuW, ctx.menuBarHeight);
+        const auto id = widgetId(menuTitles[i], widgetId("menuBar", i));
+        const Rect title{currentX, 0, menuW, ctx.menuBarHeight};
+        detail::registerWidget(id, title);
+        bool hovered = detail::widgetHovered(id, title);
         bool isActive = (ctx.activeMenu == i);
         
         // Draw menu title background if hovered or active
@@ -47,12 +52,11 @@ inline bool menuBar(const char** menuTitles, int menuCount) {
         alignedLabel(currentX, 0, menuW, ctx.menuBarHeight, menuTitles[i], MENU_FONT);
         
         // Handle menu interaction
-        if (hovered) {
-            ctx.hoveredMenu = i;
-            if (ctx.mousePressed) {
-                ctx.activeMenu = (ctx.activeMenu == i) ? -1 : i;
-                menuClicked = true;
-            }
+        if (hovered) ctx.hoveredMenu = i;
+        if (detail::takePress(id, title) || detail::activationKey(id)) {
+            ctx.activeMenu = ctx.activeMenu == i ? -1 : i;
+            router.priority = detail::InputLayer::Menu;
+            menuClicked = true;
         }
         
         currentX += menuW + 5.0f;
@@ -64,12 +68,18 @@ inline bool menuBar(const char** menuTitles, int menuCount) {
 // Draw dropdown menu
 inline int dropdownMenu(float x, float y, MenuItem* items, int itemCount) {
     if (ctx.activeMenu == -1) return -1;
+    detail::InputScope inputScope(detail::InputLayer::Menu);
     
     float menuW = 150.0f;
     float itemH = 25.0f;
     float menuH = itemCount * itemH;
-    if (ctx.mousePressed && ctx.mouseY > ctx.menuBarHeight
-        && !pointInRect(ctx.mouseX, ctx.mouseY, x, y, menuW, menuH)) {
+    bool outside = false;
+    for (const auto& event : ctx.inputRouter.frame)
+        outside |= !event.consumed && event.kind == detail::EventKind::Press && event.y >= y
+            && !detail::hit({x, y, menuW, menuH}, event.x, event.y);
+    outside |= ctx.inputRouter.frame.empty() && ctx.mousePressed && !ctx.inputRouter.syntheticConsumed
+        && ctx.mouseY >= y && !detail::hit({x, y, menuW, menuH}, ctx.mouseX, ctx.mouseY);
+    if (outside || detail::overlayKey(GLFW_KEY_ESCAPE)) {
         ctx.activeMenu = -1;
         return -1;
     }
@@ -87,7 +97,10 @@ inline int dropdownMenu(float x, float y, MenuItem* items, int itemCount) {
             // Draw separator line
             drawLine(x + 5, itemY + itemH * 0.5f, x + menuW - 5, itemY + itemH * 0.5f, THEME_TEXT_DIM, 1.0f);
         } else {
-            bool hovered = pointInRect(ctx.mouseX, ctx.mouseY, x, itemY, menuW, itemH);
+            const auto id = widgetId(items[i].text, widgetId("menuItem", ctx.activeMenu * 32 + i));
+            const Rect row{x, itemY, menuW, itemH};
+            if (items[i].enabled) detail::registerWidget(id, row);
+            bool hovered = detail::widgetHovered(id, row) || focusedWidget() == id;
             
             // Draw item background if hovered
             if (hovered && items[i].enabled) {
@@ -99,7 +112,7 @@ inline int dropdownMenu(float x, float y, MenuItem* items, int itemCount) {
             alignedLabel(x + 10, itemY, menuW - 20, itemH, items[i].text, MENU_FONT, textColor, TextAlign::Left);
             
             // Handle click
-            if (hovered && ctx.mousePressed && items[i].enabled) {
+            if (items[i].enabled && (detail::takePress(id, row) || detail::activationKey(id))) {
                 clickedItem = i;
                 ctx.activeMenu = -1; // Close menu after selection
             }

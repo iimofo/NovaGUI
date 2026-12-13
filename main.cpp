@@ -126,9 +126,11 @@ int main(int argc, char** argv) {
                 if (tinygui::button(widgetX, subContentY + 45, 130, 35, "Alert Dialog"))
                     tinygui::alert("Information", "This is an alert dialog!");
                     
+                const auto request = tinygui::widgetId("demo-confirm");
                 if (tinygui::button(widgetX + 140, subContentY + 45, 150, 35, "Confirm Dialog"))
-                    if (tinygui::confirm("Confirm", "Do you want to proceed?"))
-                        printf("User confirmed!\n");
+                    tinygui::openConfirm(request, "Confirm", "Do you want to proceed?");
+                if (tinygui::takeDialogResult(request) == tinygui::DialogResult::Accepted)
+                    printf("User confirmed!\n");
                 
                 // Option 2: Auto-sizing buttons (new way - automatically fits text + padding)
                 // if (tinygui::autoButton(widgetX, subContentY + 45, "Alert Dialog"))
@@ -227,7 +229,7 @@ int main(int argc, char** argv) {
         char statusText[400];
         if (activeSideTab == 1) {
             snprintf(statusText, sizeof(statusText), "Input1: '%s' | Input2: '%s' | Slider: %.2f | Settings Tab: %s | Sidebar: %s", 
-                    input1.text, input2.text, sliderValue, tabNames[activeTab], sideTabNames[activeSideTab]);
+                    input1.text.c_str(), input2.text.c_str(), sliderValue, tabNames[activeTab], sideTabNames[activeSideTab]);
         } else {
             snprintf(statusText, sizeof(statusText), "Sidebar: %s", sideTabNames[activeSideTab]);
         }

@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased — NovaGUI 2.0 Phase 3
+
+- Added UAX #29 grapheme segmentation, UAX #9 bidirectional runs, and installed-font fallback for multilingual shaping.
+- Replaced 256-byte ASCII editing buffers with UTF-8 strings and added multiline wrapping, visual caret and selection, undo/redo, clipboard, and validated masked or read-only input.
+- Added stable widget IDs, focus traversal, scroll and drag capture, overlay input blocking, and asynchronous dialog results.
+- Added the Unicode and Input Showcase, Unicode and routing regressions, and an isolated GLFW clipboard round trip.
+
 ## Unreleased — NovaGUI 2.0 Phase 2 renderer
 
 - Added an OpenGL 3.3 Core backend with indexed, batched triangle drawing and a selectable Legacy fallback.

@@ -8,6 +8,9 @@ NovaGUI provides immediate-mode widgets. Applications own widget values and call
 | `state.inl` | Shared context, widget state structs, colors |
 | `window.inl` | GLFW lifetime, input sampling, frame setup, overlay dispatch and swap |
 | `text_edit.inl` | Text editing and key handling |
+| `input.h`, `input.cpp`, `detail/input_router.h` | UTF-8 edit state and history, widget identity, event ownership and clipboard commands |
+| `text_widget.inl` | Caret geometry, selection, scrolling and rendering for edit controls |
+| `unicode.cpp` | UTF-8 decoding, grapheme segmentation and bidi paragraph and line resolution |
 | `drawing.inl` | Primitive and text drawing, font measurement and hit testing |
 | `typography.cpp` | System font discovery, fallback, shaping, rasterization and GPU atlas ownership |
 | `renderer.h`, `renderer.cpp` | Public primitive, texture and profiling API, logical clipping and ordered draw recording |
@@ -41,14 +44,91 @@ HarfBuzz shapes UTF-8 runs in logical units. FreeType renders grayscale
 glyph coverage at the current framebuffer density. Atlas pages are cached
 by glyph, size, weight and face, and are invalidated when density changes.
 NovaGUI deletes texture pages before destroying its context. Both renderers
-draw glyphs from this same atlas. The legacy
-single-line text input still edits printable ASCII. Full bidirectional
-paragraph layout and Unicode editing are separate work.
+draw glyphs from this same atlas.
 
 On Windows and X11, NovaGUI factors monitor content scale out of window
 and pointer coordinates. On macOS and Wayland it uses GLFW's logical window
 coordinates. In either case, framebuffer density determines glyph resolution
 and scissor coordinates. Widget clips intersect and restore the parent clip.
+
+## Phase 3 Unicode and input
+
+`InputState::text` is an owned `std::string` containing UTF-8. Use
+`text.c_str()` at a C API boundary. Existing `input` calls still work.
+The overload with `TextInputOptions` adds layout direction, font and language,
+read-only and password modes, grapheme-count limits, and edit validation.
+`textArea` reuses the same state, can wrap, and scrolls on both axes. Edits
+validate the whole proposed value before mutation. Undo and redo store
+bounded edit deltas and byte-offset cursor state. External replacement of
+`text` is supported. Clear the history when replacing an entire document.
+
+utf8proc 2.11.0 supplies UAX #29 extended grapheme boundaries (Unicode 17.0
+data). SheenBidi 3.1.0 resolves UAX #9 embedding levels for each paragraph
+and visual runs for each wrapped line. HarfBuzz shapes script- and
+direction-specific runs. FreeType and the existing atlas remain responsible
+for rasterization. Missing glyphs try the bundled font and installed
+script-appropriate families. Optional font language tags influence CJK
+fallback. Runs retain UTF-8 byte ranges, and each grapheme has visual
+caret positions. RTL fields navigate visually and preserve affinity when
+a logical boundary appears at two visual positions. A mixed selection
+can draw several visual rectangles while preserving logical clipboard order.
+Caret positions inside a multi-grapheme typographic ligature are apportioned
+by advance. Wrapping uses whitespace, hyphens, CJK break opportunities and
+a grapheme fallback. Dictionary segmentation, full Unicode line breaking,
+color emoji atlases and an exhaustive Unicode conformance suite are open.
+
+GLFW callbacks queue committed characters, key presses and repeats, pointer
+presses/releases and scroll events. The router uses stable IDs and the
+previous frame's focus order to deliver events, then expires IDs that were
+not submitted this frame. Input-state identities are generated per instance.
+Provide a stable explicit ID for controls that move or change visible
+labels. Legacy positional controls derive IDs from their kind, position
+and any label used for identity.
+Capture stays with the focused drag owner until release or focus loss.
+Modal, menu, and popup priority prevent click-through, including when an
+outside click dismisses a popup. Focus returns to the prior owner after
+modal dismissal. `openConfirm(id, ...)` and `takeDialogResult(id)` deliver
+asynchronous results once. Registration and events are window-thread-only.
+
+Paragraph direction (`Auto`, `LTR`, `RTL`) is independent of UI layout
+direction. `LayoutDirection` and `leadingX` establish the leading-edge
+coordinate convention for Phase 4. This phase does not mirror widget layouts.
+
+### Windows IME investigation
+
+GLFW 3.4 dispatches Win32 `WM_CHAR` and `WM_UNICHAR` as Unicode text
+callbacks. NovaGUI accepts committed code points through that path.
+GLFW's public callbacks expose no composition text, candidate geometry,
+or composition-caret interface. On Windows an optional future adapter could
+retain GLFW's window procedure, observe `WM_IME_COMPOSITION` for
+`GCS_COMPSTR` and `GCS_RESULTSTR`, and anchor the native candidate window
+to the editor caret in screen pixels. It would need to coordinate the result
+with `WM_CHAR` to avoid double insertion. Compare IMM32 with TSF before
+choosing an adapter. Native preedit, candidate placement, and live IME
+composition were not implemented or validated in this phase.
+[GLFW text input](https://www.glfw.org/docs/3.4/input.html#input_char) ·
+[Win32 composition messages](https://learn.microsoft.com/en-us/windows/win32/intl/wm-ime-composition)
+
+### Phase 3 dependencies
+
+- [utf8proc MIT and Unicode data notices](licenses/utf8proc.md).
+- [SheenBidi Apache 2.0](licenses/SheenBidi.txt) and [upstream notice](licenses/SheenBidi-NOTICE.txt).
+
+### Phase 3 verification
+
+Windows 11 Debug and Release built with Clang 21.1.4 and each passed all
+four CTest cases. The test suite includes grapheme and bidi cases, bounded
+editing and selection, focus expiry and navigation, an isolated GLFW Null
+clipboard round trip, and real Core and Legacy graphics tests for queued
+Unicode input, modal results, and overlay input blocking. The OpenType
+fixture check also passed in both configurations.
+
+At 125% Windows scaling, Windows MCP captured multilingual rendering,
+an RTL selection, an open direction popup, and a confirmation modal.
+An outside click over the clear button dismissed the popup without opening
+the confirmation. The next click opened the modal. A captured showcase frame
+also displayed mixed-direction clipboard text pasted into the multiline
+editor. Native Linux and macOS execution remains unverified.
 
 ## Phase 2 renderer
 
@@ -65,8 +145,8 @@ geometry. Each command carries an index range, a texture reference, and an
 intersected logical clip rectangle. Content, widget popups, menus and modals
 are submitted in that order, while commands within each layer retain their
 order. Popup drawing starts with a viewport clip so it can extend beyond the
-parent widget. This layer system governs drawing, and widget input keeps its
-existing hit-testing behavior.
+parent widget. The draw order is separate from the Phase 3 input router's
+ownership and consumption rules.
 
 Core streams vertices and 32-bit indices through a VBO and EBO associated
 with a VAO. GLSL 330 transforms logical coordinates, interpolates vertex
@@ -143,7 +223,7 @@ Windows resolution and scale were restored after testing. The 200% screenshot
 was captured at 2560 × 1440, and Windows MCP downsampled the image.
 Linux and macOS runtime verification remains open.
 
-Use the single-window API on the thread that initializes GLFW. After `init`, applications register the existing GLFW character and key callbacks, then run `pollEvents → beginFrame → widgets → endFrame`. The window viewport uses framebuffer pixels and the projection uses logical window units. `endFrame` draws the standard menu and modal overlays before swapping buffers. `shutdown` terminates GLFW and resets the global context. Destroying its OpenGL context releases textures. This lifecycle assumes NovaGUI owns GLFW for the process.
+Use the single-window API on the thread that initializes GLFW. `init` installs input callbacks. Applications run `pollEvents → beginFrame → widgets → endFrame`. Applications that override the character and key callbacks can continue forwarding to `onChar` and `onKey`. The window viewport uses framebuffer pixels and the projection uses logical window units. `endFrame` draws the standard menu and modal overlays before swapping buffers. `shutdown` terminates GLFW and resets the global context. Destroying its OpenGL context releases textures. This lifecycle assumes NovaGUI owns GLFW for the process.
 
 ## Phase 1 findings and proposed fixes
 

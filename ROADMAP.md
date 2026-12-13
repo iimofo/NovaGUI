@@ -17,5 +17,18 @@ Phase 2 includes shared font atlases, nested clipping and ordered overlays,
 the primitive showcase, benchmark tooling and Windows framebuffer tests for
 both backends. Native Linux and macOS verification remains open.
 
-Follow-on widget work includes modal input routing, dialog results,
-focus ownership, Unicode editing and accessibility.
+## Phase 3 — Advanced typography, Unicode and input
+
+UTF-8 editing, grapheme segmentation, mixed-direction layout and visual
+navigation share the existing font and renderer stack. Phase 3 adds state
+identities, focus traversal, capture, prioritized event routing, reliable
+dialog results, and the Unicode and Input Showcase. Windows IME preedit
+and candidate placement were investigated and remain future work.
+
+## Phase 4 planning
+
+Build mirrored widget layout over explicit leading and trailing
+coordinates and keep layout direction separate from paragraph direction.
+Add accessibility semantics, full line-break conformance coverage, and a
+platform adapter for IME preedit and candidate placement. Exercise native
+Linux and macOS graphics, input and clipboard paths.

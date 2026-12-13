@@ -70,7 +70,42 @@ inline bool init(int w, int h, const char* title, RendererBackend backend) {
 
     ctx.mouseX = ctx.mouseY = 0;
     ctx.mouseDown = ctx.mousePressed = false;
-    ctx.activeInput = nullptr;
+    ctx.inputRouter = {};
+    detail::bindClipboardWindow(ctx.window);
+    glfwSetCharCallback(ctx.window, [](GLFWwindow*, unsigned int codepoint) { onChar(codepoint); });
+    glfwSetKeyCallback(ctx.window, [](GLFWwindow*, int key, int scan, int action, int mods) {
+        onKey(key, scan, action, mods);
+    });
+    glfwSetMouseButtonCallback(ctx.window, [](GLFWwindow* window, int button, int action, int mods) {
+        if (button != GLFW_MOUSE_BUTTON_LEFT) return;
+        double x, y;
+        glfwGetCursorPos(window, &x, &y);
+        float scaleX, scaleY;
+        detail::windowCoordinateScale(scaleX, scaleY);
+        ctx.inputRouter.pending.push_back({action == GLFW_PRESS ? detail::EventKind::Press
+            : detail::EventKind::Release, 0, mods,
+            static_cast<float>(x / scaleX), static_cast<float>(y / scaleY), glfwGetTime()});
+    });
+    glfwSetScrollCallback(ctx.window, [](GLFWwindow* window, double dx, double dy) {
+        double x, y;
+        glfwGetCursorPos(window, &x, &y);
+        float scaleX, scaleY;
+        detail::windowCoordinateScale(scaleX, scaleY);
+        const bool shift = glfwGetKey(window, GLFW_KEY_LEFT_SHIFT) == GLFW_PRESS
+            || glfwGetKey(window, GLFW_KEY_RIGHT_SHIFT) == GLFW_PRESS;
+        detail::InputEvent event{detail::EventKind::Scroll, 0, shift ? GLFW_MOD_SHIFT : 0,
+            static_cast<float>(x / scaleX), static_cast<float>(y / scaleY)};
+        event.scrollX = static_cast<float>(dx);
+        event.scrollY = static_cast<float>(dy);
+        ctx.inputRouter.pending.push_back(event);
+    });
+    glfwSetWindowFocusCallback(ctx.window, [](GLFWwindow*, int focused) {
+        if (focused) return;
+        ctx.inputRouter.capture = 0;
+        ctx.inputRouter.closePopup();
+        ctx.inputRouter.pending.clear();
+        ctx.activeMenu = -1;
+    });
     
     // Initialize layout
     ctx.layoutX = ctx.layoutY = 0;
@@ -96,6 +131,7 @@ inline void shutdown() {
     if (!ctx.window) return;
     glfwMakeContextCurrent(ctx.window);
     detail::releaseFontAtlas();
+    detail::bindClipboardWindow(nullptr);
     ctx.imageCache.clear();
     detail::shutdownRenderer();
     // GLFW destroys the window and its GL context, which releases its textures.
@@ -119,7 +155,8 @@ inline void pollEvents() {
     ctx.mouseY = static_cast<float>(y / scaleY);
 
     bool down = glfwGetMouseButton(ctx.window, GLFW_MOUSE_BUTTON_LEFT) == GLFW_PRESS;
-    ctx.mousePressed = down && !ctx.mouseDown;
+    ctx.mousePressed = std::any_of(ctx.inputRouter.pending.begin(), ctx.inputRouter.pending.end(),
+        [](const detail::InputEvent& event) { return event.kind == detail::EventKind::Press; });
     ctx.mouseDown = down;
 }
 
@@ -132,6 +169,7 @@ inline void beginFrame() {
     detail::logicalWindowSize(w, h);
     if (w > 0 && h > 0 && fbW > 0 && fbH > 0) detail::setFontDensity(fbW / w, fbH / h);
     detail::beginDrawing({w, h, fbW, fbH}, THEME_BG);
+    ctx.inputRouter.begin(ctx.modal.visible, ctx.activeMenu >= 0);
 }
 
 // Get the menu result from the last frame
@@ -150,5 +188,6 @@ inline void endFrame() {
     drawModalDialog();
     detail::popLayer();
     detail::submitDrawing();
+    ctx.inputRouter.finish(ctx.mouseDown);
     glfwSwapBuffers(ctx.window);
 }

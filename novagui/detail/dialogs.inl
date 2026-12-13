@@ -1,83 +1,79 @@
-// Modal Dialog implementations
-inline void alert(const char* title, const char* message) {
-    strncpy(ctx.modal.title, title, sizeof(ctx.modal.title) - 1);
-    strncpy(ctx.modal.message, message, sizeof(ctx.modal.message) - 1);
-    ctx.modal.type = 0; // Alert
-    ctx.modal.visible = true;
+enum class DialogResult { Pending, Accepted, Cancelled };
+
+inline bool openConfirm(WidgetId request, const char* title, const char* message) {
+    if (!request || ctx.modal.visible) return false;
+    ctx.dialogResults.erase(request);
+    ctx.modal.title = title ? title : "";
+    ctx.modal.message = message ? message : "";
+    ctx.modal.request = request;
+    ctx.modal.type = 1;
     ctx.modal.result = 0;
+    ctx.modal.visible = true;
+    ctx.activeMenu = -1;
+    ctx.inputRouter.modalOpened();
+    return true;
 }
 
+inline DialogResult takeDialogResult(WidgetId request) {
+    const auto result = ctx.dialogResults.find(request);
+    if (result == ctx.dialogResults.end()) return DialogResult::Pending;
+    const auto value = static_cast<DialogResult>(result->second);
+    ctx.dialogResults.erase(result);
+    return value;
+}
+
+inline void alert(const char* title, const char* message) {
+    if (ctx.modal.visible) return;
+    ctx.modal.title = title ? title : "";
+    ctx.modal.message = message ? message : "";
+    ctx.modal.request = 0;
+    ctx.modal.type = 0;
+    ctx.modal.result = 0;
+    ctx.modal.visible = true;
+    ctx.activeMenu = -1;
+    ctx.inputRouter.modalOpened();
+}
+
+// Compatibility poll for callers that invoke confirm repeatedly with the same question.
 inline bool confirm(const char* title, const char* message) {
-    if (!ctx.modal.visible) {
-        strncpy(ctx.modal.title, title, sizeof(ctx.modal.title) - 1);
-        strncpy(ctx.modal.message, message, sizeof(ctx.modal.message) - 1);
-        ctx.modal.type = 1; // Confirm
-        ctx.modal.visible = true;
-        ctx.modal.result = 0;
-    }
-    return ctx.modal.result == 1;
+    const auto request = widgetId(message ? message : "", widgetId(title ? title : ""));
+    const auto result = takeDialogResult(request);
+    if (result != DialogResult::Pending) return result == DialogResult::Accepted;
+    openConfirm(request, title, message);
+    return false;
 }
 
-inline bool isModalVisible() {
-    return ctx.modal.visible;
-}
+inline bool isModalVisible() { return ctx.modal.visible; }
 
 inline void drawModalDialog() {
     if (!ctx.modal.visible) return;
-    
-    float windowW, windowH;
-    detail::logicalWindowSize(windowW, windowH);
-    
-    // Draw overlay
-    
-    Color overlay(0.0f, 0.0f, 0.0f, 0.5f);
-    drawRect(0, 0, (float)windowW, (float)windowH, overlay);
-    
-    // Dialog dimensions
-    float dialogW = 400.0f;
-    float dialogH = 200.0f;
-    float dialogX = (windowW - dialogW) * 0.5f;
-    float dialogY = (windowH - dialogH) * 0.5f;
-    
-    // Draw dialog background
-    drawRect(dialogX, dialogY, dialogW, dialogH, THEME_INPUT);
-    drawRectOutline(dialogX, dialogY, dialogW, dialogH, THEME_TEXT, 2.0f);
-    
-    // Title bar
-    drawRect(dialogX, dialogY, dialogW, 30.0f, THEME_BUTTON);
-    alignedLabel(dialogX + 12, dialogY, dialogW - 24, 30, ctx.modal.title, {14, FontWeight::Semibold}, THEME_TEXT, TextAlign::Left);
-    
-    // Message
-    label(dialogX + 20, dialogY + 50, ctx.modal.message, BODY_FONT, THEME_TEXT);
-    
-    // Buttons
-    float buttonW = 80.0f;
-    float buttonH = 30.0f;
-    float buttonY = dialogY + dialogH - buttonH - 20.0f;
-    
-    if (ctx.modal.type == 0) { // Alert
-        float buttonX = dialogX + (dialogW - buttonW) * 0.5f;
-        if (button(buttonX, buttonY, buttonW, buttonH, "OK")) {
-            ctx.modal.visible = false;
-            ctx.modal.result = 1;
-        }
-    } else if (ctx.modal.type == 1) { // Confirm
-        float okX = dialogX + dialogW * 0.3f - buttonW * 0.5f;
-        float cancelX = dialogX + dialogW * 0.7f - buttonW * 0.5f;
-        
-        if (button(okX, buttonY, buttonW, buttonH, "OK")) {
-            ctx.modal.visible = false;
-            ctx.modal.result = 1;
-        }
-        if (button(cancelX, buttonY, buttonW, buttonH, "Cancel")) {
-            ctx.modal.visible = false;
-            ctx.modal.result = 2;
-        }
-    }
-    
-    if (glfwGetKey(ctx.window, GLFW_KEY_ESCAPE) == GLFW_PRESS) {
+    detail::InputScope inputScope(detail::InputLayer::Modal);
+    float windowWidth, windowHeight;
+    detail::logicalWindowSize(windowWidth, windowHeight);
+    drawRect(0, 0, windowWidth, windowHeight, {0, 0, 0, 0.5f});
+
+    constexpr float width = 420, height = 200, buttonW = 80, buttonH = 32;
+    const float x = (windowWidth - width) * 0.5f, y = (windowHeight - height) * 0.5f;
+    drawRect(x, y, width, height, THEME_INPUT);
+    drawRectOutline(x, y, width, height, THEME_TEXT);
+    drawRect(x, y, width, 32, THEME_BUTTON);
+    alignedLabel(x + 12, y, width - 24, 32, ctx.modal.title.c_str(), {14, FontWeight::Semibold},
+        THEME_TEXT, TextAlign::Left);
+    detail::drawText(x + 20, y + 50, ctx.modal.message, BODY_FONT, 1, 1, 1, 1, width - 40, width - 40);
+
+    const bool hasCancel = ctx.modal.type == 1;
+    const auto ok = widgetId("dialog.accept", ctx.modal.request);
+    const auto cancel = widgetId("dialog.cancel", ctx.modal.request);
+    if (!focusedWidget()) focusWidget(ok);
+    const float buttonY = y + height - buttonH - 18;
+    const float okX = x + width * (hasCancel ? 0.3f : 0.5f) - buttonW * 0.5f;
+    const bool accepted = button(okX, buttonY, buttonW, buttonH, "OK", ok);
+    const bool cancelled = (hasCancel && button(x + width * 0.7f - buttonW * 0.5f, buttonY, buttonW, buttonH,
+        "Cancel", cancel)) || detail::overlayKey(GLFW_KEY_ESCAPE);
+    if (accepted || cancelled) {
         ctx.modal.visible = false;
-        ctx.modal.result = 2;
+        ctx.modal.result = accepted ? 1 : 2;
+        if (ctx.modal.request) ctx.dialogResults[ctx.modal.request] = ctx.modal.result;
+        ctx.inputRouter.modalClosed();
     }
-    
 }

@@ -2,7 +2,7 @@ cmake_minimum_required(VERSION 3.24)
 project(NovaGUI VERSION 2.0.0 LANGUAGES C CXX)
 
 option(NOVAGUI_BUILD_DEMO "Build the NovaGUI demo" ${PROJECT_IS_TOP_LEVEL})
-option(NOVAGUI_BUILD_SHOWCASE "Build the renderer showcase and benchmark" ${PROJECT_IS_TOP_LEVEL})
+option(NOVAGUI_BUILD_SHOWCASE "Build the renderer and input showcases" ${PROJECT_IS_TOP_LEVEL})
 option(NOVAGUI_USE_SYSTEM_GLFW "Use an installed GLFW package" OFF)
 option(NOVAGUI_USE_SYSTEM_FREETYPE "Use an installed FreeType package" OFF)
 option(NOVAGUI_TEST_GRAPHICS "Register tests requiring a desktop and OpenGL context" OFF)
@@ -62,6 +62,24 @@ function(novagui_add_harfbuzz)
 endfunction()
 novagui_add_harfbuzz()
 
+function(novagui_add_unicode)
+    set(CMAKE_POLICY_DEFAULT_CMP0077 NEW)
+    set(UTF8PROC_INSTALL OFF)
+    set(BUILD_TESTING OFF)
+    FetchContent_Declare(utf8proc
+        URL https://codeload.github.com/JuliaStrings/utf8proc/tar.gz/refs/tags/v2.11.0
+        URL_HASH SHA256=c24379b5fa0a429a1f9a3fc23b44a75f2b141a34c09146a529a55d20a5808070
+        TLS_VERIFY TRUE
+    )
+    FetchContent_Declare(sheenbidi
+        GIT_REPOSITORY https://github.com/Tehreer/SheenBidi.git
+        GIT_TAG ad1e91b4fc0f70480bd817931c05699837b1b7fb
+        GIT_CONFIG core.symlinks=false
+    )
+    FetchContent_MakeAvailable(utf8proc sheenbidi)
+endfunction()
+novagui_add_unicode()
+
 set(novagui_font "${CMAKE_CURRENT_SOURCE_DIR}/assets/fonts/NotoSans.ttf")
 set(novagui_font_source "${CMAKE_CURRENT_BINARY_DIR}/novagui_fallback_font.cpp")
 add_custom_command(OUTPUT "${novagui_font_source}"
@@ -71,12 +89,13 @@ add_custom_command(OUTPUT "${novagui_font_source}"
     VERBATIM
 )
 
-add_library(novagui STATIC novagui/typography.cpp novagui/renderer.cpp
+add_library(novagui STATIC novagui/typography.cpp novagui/unicode.cpp novagui/input.cpp novagui/renderer.cpp
     novagui/renderer_gl.cpp "${novagui_font_source}")
 add_library(NovaGUI::NovaGUI ALIAS novagui)
 target_include_directories(novagui PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}")
 target_compile_features(novagui PUBLIC cxx_std_20)
-target_link_libraries(novagui PUBLIC glfw OpenGL::GL PRIVATE ${novagui_freetype} harfbuzz)
+target_link_libraries(novagui PUBLIC glfw OpenGL::GL PRIVATE
+    ${novagui_freetype} harfbuzz utf8proc SheenBidi::SheenBidi)
 
 if(NOVAGUI_BUILD_DEMO)
     add_executable(novagui_demo main.cpp)
@@ -98,6 +117,11 @@ endif()
 if(NOVAGUI_BUILD_SHOWCASE)
     add_executable(novagui_showcase examples/renderer_showcase.cpp)
     target_link_libraries(novagui_showcase PRIVATE NovaGUI::NovaGUI)
+    add_executable(novagui_unicode_showcase examples/unicode_showcase.cpp)
+    target_link_libraries(novagui_unicode_showcase PRIVATE NovaGUI::NovaGUI)
+    if(MSVC)
+        target_compile_options(novagui_unicode_showcase PRIVATE /utf-8)
+    endif()
 endif()
 
 if(PROJECT_IS_TOP_LEVEL)
