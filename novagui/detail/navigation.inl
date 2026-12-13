@@ -33,6 +33,10 @@ int menu(WidgetId id, Rect anchor, Names names, MenuState &m, State s = {},
     router.popupSeen = true;
     Overlay layer;
     sem::Group optionsGroup(id);
+    if(auto*n=sem::edit(id);n&&n->role=="combobox"){
+        n->blocked=false;
+        if(sem::take(id,sem::Invoke)){router.closePopup();return -1;}
+    }
     int n = names.size(), rows = std::min(8, n);
     auto box = floating(anchor, std::max(160.f, anchor.width), rows * 34.f + 8);
     detail::registerWidget(id, box);
@@ -132,6 +136,7 @@ int bar(WidgetId id, Rect r, Names names, int active = -1, bool vertical = false
         auto child = vertical?widgetId(names[i],id):part(id, i);
         if (button(child, box, names[i], Variant::Quiet, glyph, {s.disabled, i == active}))
             result = i;
+        if(vertical)if(auto*n=sem::edit(child))n->role="navitem";
         if (!s.disabled)
             if (int d = step(child)) {
                 result = (i + d + n) % n;

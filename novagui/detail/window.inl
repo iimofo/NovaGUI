@@ -132,6 +132,7 @@ inline bool init(int w, int h, const char* title) {
 inline void shutdown() {
     if (!ctx.window) return;
     glfwMakeContextCurrent(ctx.window);
+    access::disable();
     detail::releaseFontAtlas();
     detail::bindClipboardWindow(nullptr);
     ctx.imageCache.clear();
@@ -173,6 +174,7 @@ inline void beginFrame() {
     if (w > 0 && h > 0 && fbW > 0 && fbH > 0) detail::setFontDensity(fbW / w, fbH / h);
     detail::beginDrawing({w, h, fbW, fbH}, THEME_BG);
     ctx.inputRouter.begin(ctx.modal.visible || ctx.customModal, ctx.activeMenu >= 0);
+    access::begin();
     sem::begin();
 }
 
@@ -192,6 +194,7 @@ inline void endFrame() {
     drawModalDialog();
     detail::popLayer();
     sem::session.finish();
+    access::publish();
     detail::submitDrawing();
     if (ctx.afterSubmit) ctx.afterSubmit();
     ctx.inputRouter.finish(ctx.mouseDown);

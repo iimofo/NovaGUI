@@ -33,3 +33,9 @@ if(NOVAGUI_TEST_GRAPHICS)
             TIMEOUT 30 WORKING_DIRECTORY "${PROJECT_SOURCE_DIR}")
     endforeach()
 endif()
+
+if(WIN32 AND NOVAGUI_TEST_GRAPHICS AND TARGET novagui_widget_gallery)
+    add_test(NAME novagui.accessibility COMMAND powershell.exe -NoProfile -ExecutionPolicy RemoteSigned
+        -File "${CMAKE_CURRENT_SOURCE_DIR}/accessibility.ps1" $<TARGET_FILE:novagui_widget_gallery>)
+    set_tests_properties(novagui.accessibility PROPERTIES RUN_SERIAL TRUE TIMEOUT 30)
+endif()

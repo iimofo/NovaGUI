@@ -22,7 +22,7 @@ bool table(WidgetId id, Rect r, const Model &m, Table &t, std::string_view query
     if (t.widths.size() != size_t(n))
         t.widths.assign(n, 1.f / n);
     auto* tableNode=sem::expose(id,r,header?"table":"list",header?"Data table":"List",sem::Focus|sem::Scroll,s.disabled);
-    if(tableNode){tableNode->columns=n;tableNode->rows=m.rows;}
+    if(tableNode){tableNode->multiple=t.multiple;tableNode->columns=n;tableNode->rows=m.rows;}
     sem::Group group(id);
     float start = 0;
     if (header)
@@ -103,7 +103,11 @@ bool table(WidgetId id, Rect r, const Model &m, Table &t, std::string_view query
         if(sem::session.frame){
             if(auto* node=sem::expose(rowId,line,"row",m.cell(row,0),sem::Invoke|sem::Select,s.disabled,t.selection.contains(row),{},false,id)){
                 node->row=j;
-                if(sem::take(rowId,sem::Invoke)||sem::take(rowId,sem::Select)){t.select(j);changed=true;}
+                if(sem::take(rowId,sem::Invoke)){t.select(j);changed=true;}
+                else if(sem::take(rowId,sem::Select)){
+                  if(sem::session.request.number<0)t.selection.erase(row);else t.selection.insert(row);
+                  changed=true;
+                }
             }
         }
         sem::Group rowGroup(rowId);

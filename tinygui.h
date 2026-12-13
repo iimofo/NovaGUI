@@ -18,6 +18,7 @@
 
 #include "novagui/design.h"
 #include "novagui/semantics.h"
+#include "novagui/accessibility.h"
 #include "novagui/layout.h"
 #include "novagui/typography.h"
 #include "novagui/detail/draw_list.h"

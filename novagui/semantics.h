@@ -29,6 +29,7 @@ struct Node {
     unsigned actions = 0;
     bool visible = false, clipped = false, enabled = true, blocked = false, focused = false, selected = false,
          expanded = false, sensitive = false;
+    bool multiple=false;
     float min = 0, max = 0, number = 0;
     size_t rows = 0, columns = 0, row = 0, column = 0;
     float padding = 0, margin = 0;
