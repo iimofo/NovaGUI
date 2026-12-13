@@ -316,6 +316,15 @@ void texturedQuad(Rect rect, const Texture& texture, Rect uv, Color tint) {
     list->indices.insert(list->indices.end(), {base, base + 1, base + 2, base, base + 2, base + 3});
 }
 
+void meshTriangle(Point a, Point b, Point c, Color color) {
+    if (auto* list = record({}, 3)) {
+        for (auto point : {a, b, c}) {
+            list->indices.push_back(static_cast<std::uint32_t>(list->vertices.size()));
+            list->vertices.push_back({point, {}, color});
+        }
+    }
+}
+
 void solidRect(Rect rect, Color color) {
     drawGradientRect(rect.x, rect.y, rect.width, rect.height, color, color);
 }

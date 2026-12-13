@@ -66,7 +66,14 @@ bool table(WidgetId id, Rect r, const Model &m, Table &t, std::string_view query
         if (key(id, GLFW_KEY_END))
             index = t.count() - 1;
         if (index != t.cursor) {
-            t.select(index);
+            int mods = 0;
+            for (const auto &event : ctx.inputRouter.frame)
+                if (event.target == id && event.kind == detail::EventKind::Key)
+                    mods = event.modifiers;
+            if (mods & GLFW_MOD_CONTROL)
+                t.cursor = index;
+            else
+                t.select(index, (mods & GLFW_MOD_SHIFT) != 0, (mods & GLFW_MOD_SHIFT) != 0);
             changed = true;
             t.scroll = std::clamp(t.scroll, std::max(0.f, (index + 1) * pitch - body.height),
                                   std::max(index * pitch, (index + 1) * pitch - body.height));
@@ -115,6 +122,7 @@ bool table(WidgetId id, Rect r, const Model &m, Table &t, std::string_view query
 bool listView(WidgetId id, Rect r, Names items, Table &t, State s = {}) {
     static constexpr std::string_view names[] = {"Item"};
     Model m{items.size(), names, [&](size_t i, size_t) { return items[i]; }};
+    m.identity = items.data();
     return table(id, r, m, t, {}, s, false);
 }
 bool treeView(WidgetId id, Rect r, std::span<const TreeNode> nodes, TreeView &t, State s = {}) {

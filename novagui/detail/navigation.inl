@@ -118,7 +118,8 @@ int bar(WidgetId id, Rect r, Names names, int active = -1, bool vertical = false
         Icon glyph = Icon::None) {
     int result = -1, n = names.size();
     for (int i = 0; i < n; ++i) {
-        Rect box = vertical ? Rect{r.x, r.y + i * r.height / n, r.width, r.height / n - 3} : cell(r, i, n, 4);
+        Rect box = vertical ? Rect{r.x, r.y + i * r.height / n, r.width, r.height / n - 3}
+                            : cell(r, i, n, theme.spacing * .4f);
         auto child = part(id, i);
         if (button(child, box, names[i], Variant::Quiet, glyph, {s.disabled, i == active}))
             result = i;
@@ -248,10 +249,12 @@ void modal(WidgetId id, std::string_view title, float width, float height,
     card(panel);
     auto r = inset(panel, theme.padding);
     text({r.x, r.y, r.width, 34}, title, theme.ink, theme.heading());
+    if (detail::overlayKey(GLFW_KEY_ESCAPE)) {
+        closeModal();
+        return;
+    }
     Clip clip(r);
     body({r.x, r.y + 46, r.width, r.height - 46});
-    if (detail::overlayKey(GLFW_KEY_ESCAPE))
-        closeModal();
 }
 DialogResult messageBox(WidgetId id, std::string_view title, std::string_view message, bool confirm = false) {
     if (ctx.customModal != id)

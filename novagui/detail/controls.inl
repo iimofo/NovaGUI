@@ -155,10 +155,12 @@ bool field(Rect r, InputState &edit, const char *hint, TextInputOptions options 
     }
     bool active = false;
     if (s.disabled) {
+        if (ctx.inputRouter.capture == id)
+            ctx.inputRouter.capture = 0;
         if (focusedWidget() == id)
             focusWidget(0);
         text(area,
-             edit.text.empty()  ? hint
+             edit.text.empty()  ? (hint ? hint : "")
              : options.password ? "********"
                                 : edit.text,
              theme.muted, theme.normal());

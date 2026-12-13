@@ -1,7 +1,7 @@
 enum class DialogResult { Pending, Accepted, Cancelled };
 
 inline bool openConfirm(WidgetId request, const char* title, const char* message) {
-    if (!request || ctx.modal.visible) return false;
+    if (!request || ctx.customModal || ctx.modal.visible) return false;
     ctx.dialogResults.erase(request);
     ctx.modal.title = title ? title : "";
     ctx.modal.message = message ? message : "";
@@ -23,7 +23,7 @@ inline DialogResult takeDialogResult(WidgetId request) {
 }
 
 inline void alert(const char* title, const char* message) {
-    if (ctx.modal.visible) return;
+    if (ctx.modal.visible || ctx.customModal) return;
     ctx.modal.title = title ? title : "";
     ctx.modal.message = message ? message : "";
     ctx.modal.request = 0;
@@ -43,7 +43,7 @@ inline bool confirm(const char* title, const char* message) {
     return false;
 }
 
-inline bool isModalVisible() { return ctx.modal.visible; }
+inline bool isModalVisible() { return ctx.modal.visible || ctx.customModal; }
 
 inline void drawModalDialog() {
     if (!ctx.modal.visible) return;

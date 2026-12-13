@@ -17,12 +17,14 @@ inline bool matchesText(std::string_view value, std::string_view query) {
                                         }) != value.end();
 }
 struct Model {
-    size_t rows;
+    size_t rows = 0;
     std::span<const std::string_view> headers;
     // Views refer to storage owned by the model provider.
     std::function<std::string_view(size_t, size_t)> cell;
     std::uint64_t revision = 0;
     std::function<bool(size_t, size_t, size_t)> less;
+    // Optional stable identity for a view reconstructed each frame.
+    const void *identity = nullptr;
 };
 struct Table {
     std::vector<size_t> order;
@@ -40,12 +42,13 @@ struct Table {
     void refresh(const Model &m, std::string_view filter = {}) {
         if (column >= int(m.headers.size()))
             column = -1;
-        if (source == &m && revision == m.revision && rows == m.rows && filter == query && column == sorted &&
-            descending == reverse)
+        const void *owner = m.identity ? m.identity : &m;
+        if (source == owner && revision == m.revision && rows == m.rows && filter == query &&
+            column == sorted && descending == reverse)
             return;
-        if (source != &m || revision != m.revision || rows != m.rows)
+        if (source != owner || revision != m.revision || rows != m.rows)
             selection.clear();
-        source = &m;
+        source = owner;
         revision = m.revision;
         rows = m.rows;
         query = filter;
@@ -87,7 +90,7 @@ struct Table {
     }
 
   private:
-    const Model *source = nullptr;
+    const void *source = nullptr;
     size_t rows = 0;
     std::uint64_t revision = 0;
     int sorted = -1;

@@ -41,6 +41,8 @@ Texture makeTexture(int width, int height, TextureFormat format, const unsigned 
 bool updateTexture(const Texture& texture, int x, int y, int width, int height, const unsigned char* data);
 unsigned nativeTextureId(const Texture& texture);
 void texturedQuad(Rect rect, const Texture& texture, Rect uv, Color tint);
+// Adjacent triangles share edges without an antialiasing fringe.
+void meshTriangle(Point a, Point b, Point c, Color color);
 void solidRect(Rect rect, Color color);
 void strokeLine(Point start, Point end, float width, Color color);
 }

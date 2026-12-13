@@ -1,6 +1,7 @@
 #pragma once
 #include "../tinygui.h"
 #include "models.h"
+#include <bit>
 #include <cctype>
 #include <charconv>
 #include <chrono>

@@ -121,6 +121,9 @@ bool importTheme(std::string_view s, Theme &theme) {
             return false;
         float v;
         auto [ptr, err] = std::from_chars(s.data(), s.data() + s.size(), v);
+        auto token = s.substr(0, ptr - s.data());
+        if (token.find(".e") != s.npos || token.find(".E") != s.npos)
+            return false;
         if (err != std::errc{} || ptr == s.data() || ptr[-1] == '.' || !std::isfinite(v) || v > 128 ||
             ((key.find('.') != key.npos || key == "opacity") && v > 1))
             return false;
