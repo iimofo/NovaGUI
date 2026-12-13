@@ -254,6 +254,24 @@ int main(int argc, char **argv) {
     auto backend = std::string_view(argv[1]) == "--legacy" ? RendererBackend::Legacy : RendererBackend::Core;
     CHECK(tinygui::init(800, 600, "Widget regression", backend));
     interaction();
+    sem::session.enabled=true;
+    Kit kit;
+    bool value=false;
+    InputState password;
+    password.text="hidden-value";
+    auto submit=[&]{
+        beginFrame();
+        kit.toggle(121,{10,10,120,40},"Switch",value);
+        kit.button(122,{10,60,120,40},"Disabled",Variant::Standard,Icon::None,{true});
+        kit.password({10,120,180,40},password);
+        endFrame();
+    };
+    submit();
+    CHECK(sem::session.snapshot->find(password.identity.value)->value.empty());
+    sem::session.request={122,sem::Invoke};submit();CHECK(!sem::session.request.consumed);
+    sem::session.request={121,sem::Invoke};submit();CHECK(value&&sem::session.request.consumed);
+    CHECK(kit.openModal(799));sem::session.request={121,sem::Invoke};submit();CHECK(value&&!sem::session.request.consumed);
+    kit.closeModal();sem::session={};
     for (bool dark : {false, true})
         screenshot(std::string_view(argv[1]) == "--record", dark);
     if (std::string_view(argv[1]) != "--record")

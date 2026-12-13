@@ -164,6 +164,10 @@ struct Kit {
         if (hit.focused || s.error)
             outline(inset(r, 1), s.error ? theme.error : theme.accent, std::max(2.f, theme.border));
     }
+    static std::string_view iconName(Icon glyph){
+    static constexpr std::string_view names[]={"Button","Add","Remove","Close","Check","Search","Next","Expand","Back","Menu","Grid","Chart","Folder","Home","More","Play","Favorite","Settings"};
+    return names[unsigned(glyph)];
+    }
     void icon(Rect r, Icon kind, Color c, float size = 18) const {
         if (kind == Icon::None)
             return;

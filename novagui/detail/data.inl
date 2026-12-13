@@ -21,6 +21,9 @@ bool table(WidgetId id, Rect r, const Model &m, Table &t, std::string_view query
     float pitch = std::max(32.f, theme.body + 18), head = header ? pitch + 4 : 0;
     if (t.widths.size() != size_t(n))
         t.widths.assign(n, 1.f / n);
+    auto* tableNode=sem::expose(id,r,header?"table":"list",header?"Data table":"List",sem::Focus|sem::Scroll,s.disabled);
+    if(tableNode){tableNode->columns=n;tableNode->rows=m.rows;}
+    sem::Group group(id);
     float start = 0;
     if (header)
         for (int i = 0; i < n; ++i) {
@@ -30,6 +33,7 @@ bool table(WidgetId id, Rect r, const Model &m, Table &t, std::string_view query
             if (button(child, box, m.headers[i], Variant::Standard,
                        t.column == i ? (t.descending ? Icon::Down : Icon::Next) : Icon::None, s))
                 t.sort(i);
+            if(auto* node=sem::edit(child)){node->role="columnheader";node->column=i;if(t.column==i)node->value=t.descending?"descending":"ascending";}
             if (i < n - 1) {
                 auto grip = slice({r.x, r.y, r.width, head}, start + w - 6, 6);
                 auto grab = part(id, 2 * i + 1);
@@ -54,6 +58,8 @@ bool table(WidgetId id, Rect r, const Model &m, Table &t, std::string_view query
     bool changed = false;
     if (!s.disabled)
         t.scroll -= wheel(body) * pitch * 3;
+    if(sem::take(id,sem::Scroll))t.scroll+=float(sem::session.request.number);
+    if(auto* node=sem::edit(id)){node->rows=t.count();node->number=t.scroll;node->max=std::max(0.f,t.count()*pitch-body.height);}
     if (t.count() && h.focused) {
         auto index = t.cursor;
         int d = step(id);
@@ -93,6 +99,14 @@ bool table(WidgetId id, Rect r, const Model &m, Table &t, std::string_view query
     for (size_t j = range.first; j < range.end; ++j) {
         auto row = t.row(j);
         Rect line{body.x, body.y + (j * pitch - t.scroll), body.width, pitch};
+        auto rowId=part(id,10000+row);
+        if(sem::session.frame){
+            if(auto* node=sem::expose(rowId,line,"row",m.cell(row,0),sem::Invoke|sem::Select,s.disabled,t.selection.contains(row),{},false,id)){
+                node->row=j;
+                if(sem::take(rowId,sem::Invoke)||sem::take(rowId,sem::Select)){t.select(j);changed=true;}
+            }
+        }
+        sem::Group rowGroup(rowId);
         bool selected = t.selection.contains(row);
         if (selected || detail::widgetHovered(id, line))
             fill(line, mix(theme.surface, theme.accent, selected ? .2f : .08f), 3);
@@ -101,7 +115,11 @@ bool table(WidgetId id, Rect r, const Model &m, Table &t, std::string_view query
         float x = 0;
         for (int c = 0; c < n; ++c) {
             float width = t.widths[c] * r.width;
-            text(slice(line, x + 10, width - 20), m.cell(row, c), s.disabled ? theme.muted : theme.ink,
+            auto data=m.cell(row,c);
+            if(header&&sem::session.frame)if(auto*node=sem::expose(part(rowId,c),slice(line,x,width),"cell",m.headers[c],sem::None,s.disabled,false,data)){
+                node->row=j;node->column=c;
+            }
+            text(slice(line, x + 10, width - 20), data, s.disabled ? theme.muted : theme.ink,
                  theme.normal());
             x += width;
         }
@@ -126,6 +144,9 @@ bool listView(WidgetId id, Rect r, Names items, Table &t, State s = {}) {
     return table(id, r, m, t, {}, s, false);
 }
 bool treeView(WidgetId id, Rect r, std::span<const TreeNode> nodes, TreeView &t, State s = {}) {
+    sem::expose(id,r,"tree","Tree",sem::Scroll,s.disabled);
+    sem::Group group(id);
+    if(sem::take(id,sem::Scroll))t.list.scroll+=sem::session.request.number;
     t.indices.clear();
     unsigned depth = 0;
     for (size_t i = 0; i < nodes.size(); ++i) {
@@ -149,6 +170,10 @@ bool treeView(WidgetId id, Rect r, std::span<const TreeNode> nodes, TreeView &t,
         float indent = nodes[i].depth * 18;
         auto area = slice(row, indent, row.width - indent);
         auto h = interact(child, area, s.disabled);
+        if(auto*node=sem::expose(child,area,"treeitem",nodes[i].label,sem::Focus|sem::Invoke,s.disabled,t.list.selection.contains(i))){
+            node->expanded=expanded;node->type=branch?"branch":"leaf";
+            h.activated |= sem::take(child,sem::Invoke);
+        }
         if (h.hover || t.list.selection.contains(i))
             fill(area, mix(theme.surface, theme.accent, .13f));
         icon(slice(area, 0, 24), branch ? (expanded ? Icon::Down : Icon::Next) : Icon::None, theme.accent);

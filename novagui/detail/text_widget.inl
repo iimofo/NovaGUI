@@ -214,6 +214,19 @@ inline bool styledInput(float x, float y, float w, float h, InputState& state, c
     const auto id = state.identity.value;
     const Rect bounds{x, y, w, h};
     detail::registerWidget(id, bounds);
+    const bool secret = options.password || options.sensitive;
+    sem::expose(id, bounds, options.password ? "password" : "edit", hint && *hint ? hint : "Text",
+        sem::Focus | (options.readOnly ? 0u : sem::Set | sem::Type), false, false, state.text, secret);
+    if (sem::take(id, sem::Set) || sem::take(id, sem::Type)) {
+        auto& request = sem::session.request;
+        auto oldCaret = state.caret, oldAnchor = state.selAnchor;
+        if (request.action == sem::Set) { state.selAnchor = 0; state.caret = state.text.size(); }
+        if (!replaceSelection(state, request.text, options)) {
+            state.caret = oldCaret;
+            state.selAnchor = oldAnchor;
+            request.consumed = false;
+        }
+    }
     const float width = std::max(1.0f, w - 16), height = std::max(1.0f, h - 8);
     const auto boundaries = graphemeBoundaries(state.text);
     const auto snap = [&](std::size_t byte) {

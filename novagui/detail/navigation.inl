@@ -32,6 +32,7 @@ int menu(WidgetId id, Rect anchor, Names names, MenuState &m, State s = {},
         return -1;
     router.popupSeen = true;
     Overlay layer;
+    sem::Group optionsGroup(id);
     int n = names.size(), rows = std::min(8, n);
     auto box = floating(anchor, std::max(160.f, anchor.width), rows * 34.f + 8);
     detail::registerWidget(id, box);
@@ -51,7 +52,9 @@ int menu(WidgetId id, Rect anchor, Names names, MenuState &m, State s = {},
     for (int j = 0; j < rows; ++j) {
         int i = m.first + j;
         Rect r{box.x + 4, box.y + 4 + j * 34, box.width - 8, 34};
-        if (detail::takePress(id, r))
+        auto item=part(id,10000+i);
+        sem::expose(item,r,"menuitem",names[i],sem::Invoke,false,multiple?multiple->contains(i):m.cursor==i,{},false,id);
+        if (sem::take(item,sem::Invoke)||detail::takePress(id, r))
             chosen = i;
         if (m.cursor == i || detail::widgetHovered(id, r))
             fill(r, mix(theme.surface, theme.accent, .16f));
@@ -73,6 +76,10 @@ int dropdown(WidgetId id, Rect r, std::string_view title, Names items, MenuState
              std::set<int> *multiple = nullptr) {
     if (button(id, r, title, Variant::Standard, Icon::Down, s) && !items.empty())
         ctx.inputRouter.openPopup(id);
+    if(auto*n=sem::edit(id)){
+        n->type=n->role="combobox";n->expanded=ctx.inputRouter.popup==id;
+        n->value=title;
+    }
     return menu(id, r, items, m, s, multiple);
 }
 bool comboBox(WidgetId id, Rect r, Names items, int &selected, MenuState &m, State s = {}) {
@@ -116,17 +123,19 @@ int splitButton(WidgetId id, Rect r, std::string_view title, Names names, MenuSt
 }
 int bar(WidgetId id, Rect r, Names names, int active = -1, bool vertical = false, State s = {},
         Icon glyph = Icon::None) {
+    sem::expose(id,r,vertical?"navigation":"toolbar",vertical?"Navigation":"Toolbar",sem::None,s.disabled);
+    sem::Group group(id);
     int result = -1, n = names.size();
     for (int i = 0; i < n; ++i) {
         Rect box = vertical ? Rect{r.x, r.y + i * r.height / n, r.width, r.height / n - 3}
                             : cell(r, i, n, theme.spacing * .4f);
-        auto child = part(id, i);
+        auto child = vertical?widgetId(names[i],id):part(id, i);
         if (button(child, box, names[i], Variant::Quiet, glyph, {s.disabled, i == active}))
             result = i;
         if (!s.disabled)
             if (int d = step(child)) {
                 result = (i + d + n) % n;
-                focusWidget(part(id, result));
+                focusWidget(vertical?widgetId(names[result],id):part(id,result));
             }
     }
     return result;
@@ -150,6 +159,8 @@ struct Tabs {
     int close = -1;
 };
 void tabBar(WidgetId id, Rect r, Names names, Tabs &t, bool closable = true, State s = {}) {
+    sem::expose(id,r,"tablist","Tabs",sem::None,s.disabled);
+    sem::Group group(id);
     t.close = -1;
     int n = names.size();
     for (int i = 0; i < n; ++i) {
@@ -158,6 +169,7 @@ void tabBar(WidgetId id, Rect r, Names names, Tabs &t, bool closable = true, Sta
         auto tab = slice(box, 0, box.width - (closable ? 28 : 0));
         if (button(child, tab, names[i], Variant::Quiet, Icon::None, {s.disabled, i == t.active}))
             t.active = i;
+        if(auto*n=sem::edit(child))n->role="tab";
         if (!s.disabled)
             if (int d = step(child)) {
                 t.active = (i + d + n) % n;
@@ -182,6 +194,8 @@ float accordion(WidgetId id, Rect header, std::string_view label, bool &open, fl
                 const std::function<void(Rect)> &draw, State s = {}) {
     if (button(id, header, label, Variant::Standard, open ? Icon::Down : Icon::Next, s))
         open = !open;
+    if(auto*n=sem::edit(id)){n->role="accordion";n->expanded=open;}
+    sem::Group section(id);
     float h = height * animate(part(id, 99), open);
     Rect body{header.x, header.y + header.height, header.width, h};
     if (h > 0) {
@@ -246,6 +260,8 @@ void modal(WidgetId id, std::string_view title, float width, float height,
     width = std::min(w, width);
     height = std::min(h, height);
     auto panel = Rect{(w - width) / 2, (h - height) / 2, width, height};
+    sem::expose(id,panel,"dialog",title,sem::None);
+    sem::Group dialog(id);
     card(panel);
     auto r = inset(panel, theme.padding);
     text({r.x, r.y, r.width, 34}, title, theme.ink, theme.heading());

@@ -88,6 +88,12 @@ struct Gallery {
     RendererStats stats;
     std::vector<Point> curve;
     Gallery() {
+        sem::session.title="NovaGUI Widget Gallery";
+        sem::session.labels[102]={"Theme","Select the gallery color scheme"};
+        sem::session.labels[130]={"Volume","Playback volume"};
+        sem::session.labels[query.identity.value]={"Component search","Filter navigation"};
+        sem::session.labels[filter.identity.value]={"Filter rows","Filter the workspace table"};
+        sem::session.labels[palette.query.identity.value]={"Command search","Find a command"};
         layout::Style s;
         s.mode = layout::Mode::Row;
         s.padding = layout::all(20);
@@ -130,6 +136,8 @@ struct Gallery {
     }
     void navigation() {
         auto r = tree[nav].bounds;
+        if(auto*n=sem::expose(900,r,"group","Components",sem::None))n->padding=14;
+        sem::Group side(900);
         ui.card(r);
         r = inset(r, 14);
         auto &t = ui.theme;
@@ -348,6 +356,11 @@ struct Gallery {
         navigation();
         auto m = tree[main].bounds;
         {
+            if(auto*n=sem::expose(901,m,"pane",sections[section],sem::Scroll)){
+                n->max=tree[main].maxScroll;n->number=tree[main].offset;n->margin=20;
+                if(sem::take(901,sem::Scroll))tree.scroll(main,sem::session.request.number);
+            }
+            sem::Group pageGroup(901);
             Clip clip(m);
             m.y -= tree[main].offset;
             ui.caption(band(m, 0, 22), "WIDGET GALLERY     /     2.0");
@@ -391,6 +404,9 @@ struct Gallery {
                     auto &box = tree[grid + i + 1];
                     if (box.clip.height <= 0)
                         continue;
+                    auto groupId=part(902,section*4+i);
+                    if(auto*n=sem::expose(groupId,box.bounds,"group",section==5?"Chart":titles[section][i],sem::None))n->padding=16;
+                    sem::Group cardGroup(groupId);
                     ui.card(box.bounds);
                     auto r = inset(box.bounds, 16);
                     if (section != 5) {

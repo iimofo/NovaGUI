@@ -15,6 +15,7 @@ void chart(WidgetId id, Rect r, std::span<const Point> points, const Chart &cfg,
            State s = {}) {
     if (points.empty() || r.width < 60 || r.height < 40)
         return;
+    sem::expose(id,r,"chart",cfg.title,sem::Focus,s.disabled);
     auto h = interact(id, r, s.disabled);
     bool pie = cfg.type == Plot::Pie || cfg.type == Plot::Donut;
     bool horizontal = cfg.type == Plot::Horizontal;

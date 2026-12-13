@@ -1,3 +1,4 @@
+namespace sem { inline void begin(); }
 inline int standardMenuDropdowns();
 inline void drawModalDialog();
 
@@ -137,6 +138,7 @@ inline void shutdown() {
     detail::shutdownRenderer();
     // GLFW destroys the window and its GL context, which releases its textures.
     glfwTerminate();
+    sem::session = {};
     ctx = Context{};
 }
 
@@ -171,6 +173,7 @@ inline void beginFrame() {
     if (w > 0 && h > 0 && fbW > 0 && fbH > 0) detail::setFontDensity(fbW / w, fbH / h);
     detail::beginDrawing({w, h, fbW, fbH}, THEME_BG);
     ctx.inputRouter.begin(ctx.modal.visible || ctx.customModal, ctx.activeMenu >= 0);
+    sem::begin();
 }
 
 // Get the menu result from the last frame
@@ -188,7 +191,9 @@ inline void endFrame() {
     detail::pushLayer(detail::Layer::Modal);
     drawModalDialog();
     detail::popLayer();
+    sem::session.finish();
     detail::submitDrawing();
+    if (ctx.afterSubmit) ctx.afterSubmit();
     ctx.inputRouter.finish(ctx.mouseDown);
     glfwSwapBuffers(ctx.window);
 }

@@ -17,6 +17,7 @@
 #include <GLFW/glfw3.h>
 
 #include "novagui/design.h"
+#include "novagui/semantics.h"
 #include "novagui/layout.h"
 #include "novagui/typography.h"
 #include "novagui/detail/draw_list.h"
@@ -42,6 +43,7 @@ namespace tinygui {
 #include "novagui/detail/state.inl"
 #include "novagui/detail/text_edit.inl"
 #include "novagui/detail/window.inl"
+#include "novagui/detail/semantic.inl"
 #include "novagui/detail/drawing.inl"
 #include "novagui/detail/images.inl"
 #include "novagui/detail/widgets.inl"

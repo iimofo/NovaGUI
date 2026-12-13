@@ -1,6 +1,8 @@
 bool button(WidgetId id, Rect r, std::string_view label, Variant variant = Variant::Standard,
             Icon glyph = Icon::None, State s = {}) {
+    sem::expose(id,r,"button",label.empty()?iconName(glyph):label,sem::Invoke|sem::Focus,s.disabled,s.selected);
     auto h = interact(id, r, s.disabled);
+    if(sem::take(id,sem::Invoke))h.activated=true;
     bool primary = variant == Variant::Primary || s.selected;
     Color bg = primary ? theme.accent : variant == Variant::Danger ? theme.error : theme.control;
     Color fg = primary ? theme.onAccent : variant == Variant::Danger ? theme.canvas : theme.ink;
@@ -31,6 +33,8 @@ bool iconButton(WidgetId id, Rect r, Icon glyph, State s = {}) {
 }
 bool mark(WidgetId id, Rect r, std::string_view label, bool &value, Mark type, State s = {}) {
     auto h = interact(id, r, s.disabled);
+    sem::expose(id,r,type==Mark::Radio?"radio":type==Mark::Switch?"switch":"checkbox",label,sem::Focus|sem::Invoke,s.disabled,value,value?"true":"false");
+    h.activated |= sem::take(id,sem::Invoke);
     if (h.activated)
         value = type == Mark::Radio || !value;
     bool toggle = type == Mark::Switch;
@@ -66,6 +70,8 @@ bool radio(WidgetId id, Rect r, std::string_view label, bool selected, State s =
 bool radioGroup(WidgetId id, Rect r, Names names, int &index, State s = {}) {
     if (names.empty())
         return false;
+    sem::expose(id,r,"group","Radio group",sem::None,s.disabled);
+    sem::Group group(id);
     int old = index;
     for (int i = 0; i < int(names.size()); ++i) {
         auto child = part(id, i);
@@ -81,6 +87,7 @@ bool radioGroup(WidgetId id, Rect r, Names names, int &index, State s = {}) {
 }
 bool slider(WidgetId id, Rect r, float &value, float low = 0, float high = 1, State s = {},
             float increment = 0) {
+    sem::range(id,r,"Slider",value,low,high,s.disabled||high<=low||r.width<=22);
     auto old = value;
     detail::InputEvent e{};
     auto h = interact(id, r, s.disabled || high <= low || r.width <= 22, &e);
@@ -129,6 +136,7 @@ bool rangeSlider(WidgetId id, Rect r, float &lo, float &hi, float min, float max
         detail::InputEvent e{};
         auto h = interact(child, zone, s.disabled, &e);
         float &v = i ? hi : lo;
+        sem::range(child,zone,i?"Maximum":"Minimum",v,i?lo:min,i?max:hi,s.disabled);
         if (!s.disabled) {
             if (h.held || (h.activated && e.kind == detail::EventKind::Press)) {
                 float f = ((h.held ? ctx.mouseX : e.x) - r.x - 11) / width;
@@ -155,6 +163,7 @@ bool field(Rect r, InputState &edit, const char *hint, TextInputOptions options 
     }
     bool active = false;
     if (s.disabled) {
+        sem::expose(id,r,options.password?"password":"edit",hint?hint:"",sem::None,true,false,edit.text,options.password||options.sensitive);
         if (ctx.inputRouter.capture == id)
             ctx.inputRouter.capture = 0;
         if (focusedWidget() == id)

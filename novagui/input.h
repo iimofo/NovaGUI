@@ -29,6 +29,7 @@ struct TextInputOptions {
     bool readOnly = false;
     std::size_t maxGraphemes = std::numeric_limits<std::size_t>::max();
     std::function<bool(std::string_view)> validate;
+    bool sensitive = false;
 };
 
 struct TextEdit {

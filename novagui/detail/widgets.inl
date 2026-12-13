@@ -8,6 +8,7 @@ inline void getMinButtonSize(const char* text, float& minW, float& minH, float p
 inline bool button(float x, float y, float w, float h, const char* text, WidgetId id) {
     const Rect bounds{x, y, w, h};
     detail::registerWidget(id, bounds);
+    sem::expose(id,bounds,"button",text?text:"",sem::Focus|sem::Invoke);
     bool hovered = detail::widgetHovered(id, bounds);
     bool pressed = hovered && ctx.mouseDown;
 
@@ -20,7 +21,7 @@ inline bool button(float x, float y, float w, float h, const char* text, WidgetI
     alignedLabel(x, y, w, h, text, BUTTON_FONT);
     if (focusedWidget() == id) drawRectOutline(x, y, w, h, COLOR_CYAN);
 
-    return detail::takePress(id, bounds) || detail::activationKey(id);
+    return detail::takePress(id, bounds) || detail::activationKey(id) || sem::take(id,sem::Invoke);
 }
 
 inline bool button(float x, float y, float w, float h, const char* text) {
@@ -42,6 +43,7 @@ inline bool verticalTab(float x, float y, float w, float h, const char* text, bo
     const auto id = detail::positionId("sidebar", x, y, widgetId(text ? text : ""));
     const Rect bounds{x, y, w, h};
     detail::registerWidget(id, bounds);
+    sem::expose(id,bounds,"tab",text?text:"",sem::Focus|sem::Invoke,false,isActive);
     bool hovered = detail::widgetHovered(id, bounds);
     
     // Choose colors based on state
@@ -69,7 +71,7 @@ inline bool verticalTab(float x, float y, float w, float h, const char* text, bo
     drawLine(x + 5, y + h, x + w - 5, y + h, THEME_TEXT_DIM, 0.5f);
     
     if (focusedWidget() == id) drawRectOutline(x, y, w, h, COLOR_CYAN);
-    return detail::takePress(id, bounds) || detail::activationKey(id);
+    return detail::takePress(id, bounds) || detail::activationKey(id) || sem::take(id,sem::Invoke);
 }
 
 // Vertical sidebar tab bar
@@ -111,8 +113,9 @@ inline float getSidebarWidth() {
 inline bool checkbox(float x, float y, float size, const char* text, bool& checked, WidgetId id) {
     const Rect bounds{x, y, size, size};
     detail::registerWidget(id, bounds);
+    sem::expose(id,bounds,"checkbox",text?text:"",sem::Focus|sem::Invoke,false,checked);
     bool hovered = detail::widgetHovered(id, bounds);
-    const bool activated = detail::takePress(id, bounds) || detail::activationKey(id);
+    const bool activated = detail::takePress(id, bounds) || detail::activationKey(id) || sem::take(id,sem::Invoke);
     if (activated) {
         checked = !checked;
     }
@@ -148,6 +151,7 @@ inline bool slider(float x, float y, float w, float h, float& value, float minVa
     const Rect bounds{x, y, w, h};
     auto& router = ctx.inputRouter;
     detail::registerWidget(id, bounds);
+    sem::range(id,bounds,"Slider",value,minValue,maxValue,false);
     const bool hovered = detail::widgetHovered(id, bounds);
     detail::InputEvent press{};
     const bool started = detail::takePress(id, bounds, &press, true);
@@ -223,6 +227,7 @@ inline int listBox(float x, float y, float w, float h, const char** items, int i
     int clickedItem = -1;
     const Rect bounds{x, y, w, h};
     detail::registerWidget(id, bounds);
+    sem::expose(id,bounds,"list","List",sem::Focus);
     auto& router = ctx.inputRouter;
     if (router.focus == id && router.permitted(router.layer, id)) {
         if (router.takeKey(id, GLFW_KEY_UP)) clickedItem = std::max(0, selectedIndex - 1);
@@ -290,8 +295,9 @@ inline int dropdown(float x, float y, float w, float h, const char** items, int 
     drawLine(arrowX, arrowY - 2, arrowX + 4, arrowY + 2);
     drawLine(arrowX + 4, arrowY + 2, arrowX + 8, arrowY - 2);
 
+    sem::expose(id,bounds,"combobox","Dropdown",sem::Focus|sem::Invoke);
     const bool pressed = detail::takePress(id, bounds);
-    const bool activated = detail::activationKey(id);
+    const bool activated = detail::activationKey(id) || sem::take(id,sem::Invoke);
     int clicked = -1;
     if (pressed || activated) {
         if (isOpen) {
@@ -361,6 +367,7 @@ inline int tabBar(float x, float y, float w, float h, const char** tabNames, int
         const auto id = detail::positionId("tab", tabX, y, widgetId(tabNames[i]));
         const Rect bounds{tabX, y, tabWidth, h};
         detail::registerWidget(id, bounds);
+    sem::expose(id,bounds,"tab",tabNames[i],sem::Focus|sem::Invoke,false,activeTab==i);
         bool hovered = detail::widgetHovered(id, bounds);
         
         Color tabColor = isActive ? THEME_BUTTON_ACTIVE : (hovered ? THEME_BUTTON_HOVER : THEME_BUTTON);
@@ -375,7 +382,7 @@ inline int tabBar(float x, float y, float w, float h, const char** tabNames, int
         alignedLabel(tabX, y, tabWidth, h, tabNames[i], BUTTON_FONT);
         
         if (focusedWidget() == id) drawRectOutline(tabX, y, tabWidth, h, COLOR_CYAN);
-        if (detail::takePress(id, bounds) || detail::activationKey(id)) {
+        if (detail::takePress(id, bounds) || detail::activationKey(id) || sem::take(id,sem::Invoke)) {
             activeTab = i;
             clickedTab = i;
         }
