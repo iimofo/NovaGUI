@@ -18,6 +18,7 @@ enum class RendererBackend { Automatic, Core, Legacy };
 struct RendererStats {
     std::size_t submissions = 0, drawCalls = 0, vertices = 0, triangles = 0, uploadedBytes = 0;
     double recordingMs = 0, submissionMs = 0, gpuMs = -1;
+    std::size_t liveTextures = 0;
 };
 
 namespace detail { struct TextureStorage; }

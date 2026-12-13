@@ -1,4 +1,5 @@
 #include "tinygui.h"
+#include "novagui/inspector.h"
 #ifdef NOVAGUI_MCP
 #include "mcp/bridge.h"
 #endif
@@ -557,7 +558,9 @@ int main(int argc, char **argv) {
         if (argv[j] == "--benchmark"sv)
             bench = true;
     }
-    if (!tinygui::init(1140, 740, "NovaGUI Widget Gallery", backend))
+    std::unique_ptr<DeveloperInspector> inspector;
+    for(int i=1;i<argc;++i)if(argv[i]=="--inspector"sv)inspector=std::make_unique<DeveloperInspector>();
+    if (!tinygui::init(inspector?1480:1140, 740, "NovaGUI Widget Gallery", backend))
         return 1;
     setGpuProfiling(true);
     glfwSwapInterval(bench ? 0 : 1);
@@ -582,7 +585,9 @@ int main(int argc, char **argv) {
         float w, h;
         detail::logicalWindowSize(w, h);
         beginFrame();
-        app.draw(w, h);
+        float dock=inspector&&w>=940&&h>=560?370.f:0.f;
+        app.draw(w-dock,h);
+        if(dock)inspector->draw(app.ui,{w-dock,0,dock,h},app.stats,9200);
         endFrame();
         app.stats = rendererStats();
         if (first && bench) {

@@ -187,6 +187,7 @@ public:
 
     void submit(const DrawLayers& layers, FrameSize size, Color background,
         bool profile, RendererStats& stats) override {
+        if (profile) stats.liveTextures = std::count_if(textures.begin(), textures.end(), [](const auto& p){return !p.second.expired();});
         const bool timing = profile && beginTimer(stats);
         glViewport(0, 0, size.pixelWidth, size.pixelHeight);
         glDisable(GL_SCISSOR_TEST);

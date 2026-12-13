@@ -39,7 +39,7 @@ async function tool(name,args={},error=false){
  return data;
 }
 async function launch(flag){
- gallery=spawn(galleryPath,[flag],{windowsHide:true,stdio:'ignore'});
+ gallery=spawn(galleryPath,process.env.NOVA_INSPECTOR?[flag,'--inspector']:[flag],{windowsHide:true,stdio:'ignore'});
  for(let j=0;j<60;j++){
  await sleep(100);
  const apps=(await tool('list_applications')).applications;
@@ -118,7 +118,7 @@ try{
  assert.equal((await tool('inspect_widget',{id:field})).value,'test');
  for(let i=0;i<40;i++)await tool('get_render_stats');
  latencies.sort((a,b)=>a-b);
- console.log('stats round-trip samples',latencies.length,'median',latencies[20].toFixed(2),'p95',latencies[38].toFixed(2),'ms');
+ console.log('stats round-trip samples',latencies.length,'median',latencies[20].toFixed(2),'p95',latencies[39].toFixed(2),'ms');
  }
  console.log('PASS',mode);
 }finally{await stop();server.stdin.end();server.kill();}

@@ -68,3 +68,5 @@ void drawText(float x, float y, std::string_view text, FontStyle style,
 float textCaretPositions(std::string_view text, FontStyle style, std::span<float> positions);
 }
 }
+
+namespace tinygui { struct AtlasStats { std::size_t pages, glyphs; }; AtlasStats atlasStats(); }

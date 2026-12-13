@@ -184,6 +184,7 @@ public:
         return true;
     }
 
+    AtlasStats stats() const { return {pages.size(), glyphs.size()}; }
     void release() {
         pages.clear();
         glyphs.clear();
@@ -606,6 +607,8 @@ const char* fontFamily(FontWeight weight) {
     const auto face = typography().face(weight).handle;
     return face && face->family_name ? face->family_name : "";
 }
+
+AtlasStats atlasStats() { return typography().stats(); }
 
 bool setFontFile(const std::filesystem::path& path) { return typography().setFile(path); }
 
