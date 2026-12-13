@@ -1,0 +1,12 @@
+add_executable(novagui_tests foundation.cpp context_probe.cpp)
+target_link_libraries(novagui_tests PRIVATE NovaGUI::NovaGUI)
+add_test(NAME novagui.foundation COMMAND novagui_tests)
+set_tests_properties(novagui.foundation PROPERTIES WORKING_DIRECTORY "${PROJECT_SOURCE_DIR}")
+
+if(NOVAGUI_TEST_GRAPHICS)
+    add_executable(novagui_graphics_smoke graphics_smoke.cpp)
+    target_link_libraries(novagui_graphics_smoke PRIVATE NovaGUI::NovaGUI)
+    add_test(NAME novagui.graphics_smoke COMMAND novagui_graphics_smoke)
+    set_tests_properties(novagui.graphics_smoke PROPERTIES
+        TIMEOUT 20 WORKING_DIRECTORY "${PROJECT_SOURCE_DIR}")
+endif()

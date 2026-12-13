@@ -82,21 +82,21 @@ int main() {
         float contentH = 400;
         
         if (activeSideTab == 0) { // Home tab - Simple welcome screen
-            tinygui::label(contentStartX, contentY, "Welcome to NovaGUI!", 4.0f, tinygui::COLOR_YELLOW);
-            tinygui::label(contentStartX, contentY + 60, "A lightweight C++ GUI library built with OpenGL", 2.0f, tinygui::THEME_TEXT);
-            tinygui::label(contentStartX, contentY + 90, "Features:", 2.5f, tinygui::COLOR_CYAN);
-            tinygui::label(contentStartX, contentY + 120, "• Easy-to-use widgets (buttons, inputs, sliders, etc.)", 1.8f, tinygui::THEME_TEXT);
-            tinygui::label(contentStartX, contentY + 140, "• Real image loading support", 1.8f, tinygui::THEME_TEXT);
-            tinygui::label(contentStartX, contentY + 160, "• Vertical and horizontal tab systems", 1.8f, tinygui::THEME_TEXT);
-            tinygui::label(contentStartX, contentY + 180, "• Modal dialogs and menus", 1.8f, tinygui::THEME_TEXT);
-            tinygui::label(contentStartX, contentY + 200, "• Layout management system", 1.8f, tinygui::THEME_TEXT);
+            tinygui::label(contentStartX, contentY, "Welcome to NovaGUI!", tinygui::HEADING_FONT, tinygui::COLOR_YELLOW);
+            tinygui::label(contentStartX, contentY + 60, "A lightweight C++ GUI library built with OpenGL", tinygui::BODY_FONT, tinygui::THEME_TEXT);
+            tinygui::label(contentStartX, contentY + 90, "Features:", tinygui::SECTION_FONT, tinygui::COLOR_CYAN);
+            tinygui::label(contentStartX, contentY + 120, "- Easy-to-use widgets (buttons, inputs, sliders, etc.)", tinygui::BODY_FONT, tinygui::THEME_TEXT);
+            tinygui::label(contentStartX, contentY + 140, "- Real image loading support", tinygui::BODY_FONT, tinygui::THEME_TEXT);
+            tinygui::label(contentStartX, contentY + 160, "- Vertical and horizontal tab systems", tinygui::BODY_FONT, tinygui::THEME_TEXT);
+            tinygui::label(contentStartX, contentY + 180, "- Modal dialogs and menus", tinygui::BODY_FONT, tinygui::THEME_TEXT);
+            tinygui::label(contentStartX, contentY + 200, "- Layout management system", tinygui::BODY_FONT, tinygui::THEME_TEXT);
             
             if (tinygui::autoButton(contentStartX, contentY + 240, "Get Started with Settings", 12.0f)) {
                 activeSideTab = 1; // Switch to Settings tab
             }
             
         } else if (activeSideTab == 1) { // Settings tab - All the detailed functionality
-            tinygui::label(contentStartX, contentY, "Settings & Configuration", 3.0f, tinygui::COLOR_CYAN);
+            tinygui::label(contentStartX, contentY, "Settings & Configuration", tinygui::HEADING_FONT, tinygui::COLOR_CYAN);
             
             // Horizontal tab bar within Settings
             float tabY = contentY + 50;
@@ -109,7 +109,7 @@ int main() {
             
             // Tab content based on active tab
             if (activeTab == 0) { // General tab
-                tinygui::label(contentStartX + 10, subContentY + 10, "General Settings", 2.5f, tinygui::COLOR_CYAN);
+                tinygui::label(contentStartX + 10, subContentY + 10, "General Settings", tinygui::SECTION_FONT, tinygui::COLOR_CYAN);
                 
                 // Option 1: Manual button sizing (old way, but now with proper sizes)
                 float widgetX = contentStartX + 10;
@@ -138,7 +138,7 @@ int main() {
                 tinygui::progressBar(widgetX, subContentY + 250, 200, 15, progressValue, tinygui::COLOR_GREEN);
             
             } else if (activeTab == 1) { // Advanced tab
-                tinygui::label(contentStartX + 10, subContentY + 10, "Advanced Features", 2.5f, tinygui::COLOR_CYAN);
+                tinygui::label(contentStartX + 10, subContentY + 10, "Advanced Features", tinygui::SECTION_FONT, tinygui::COLOR_CYAN);
                 
                 tinygui::beginLayout(contentStartX + 10, subContentY + 50, true, 10);
             tinygui::labelLayout("Auto Layout Example:");
@@ -156,18 +156,18 @@ int main() {
             
             } else if (activeTab == 2) { // Images tab
                 float widgetX = contentStartX + 10;
-                tinygui::label(widgetX, subContentY + 10, "Image Display", 2.5f, tinygui::COLOR_CYAN);
+                tinygui::label(widgetX, subContentY + 10, "Image Display", tinygui::SECTION_FONT, tinygui::COLOR_CYAN);
                 
                 tinygui::label(widgetX, subContentY + 50, "Test Images:");
                 tinygui::image(widgetX, subContentY + 80, 64, 64, "test1");
                 tinygui::image(widgetX + 80, subContentY + 80, 80, 80, "test2");
                 tinygui::image(widgetX + 180, subContentY + 80, 100, 100, "nonexistent"); // Shows error placeholder
                 
-                tinygui::label(widgetX, subContentY + 200, "Real images loaded from test1.jpg and test2.jpg!", 1.8f, tinygui::COLOR_GREEN);
+                tinygui::label(widgetX, subContentY + 200, "Real images loaded from test1.jpg and test2.jpg!", tinygui::CAPTION_FONT, tinygui::COLOR_GREEN);
             
             } else if (activeTab == 3) { // Lists tab
                 float widgetX = contentStartX + 10;
-                tinygui::label(widgetX, subContentY + 10, "Lists & Dropdowns", 2.5f, tinygui::COLOR_CYAN);
+                tinygui::label(widgetX, subContentY + 10, "Lists & Dropdowns", tinygui::SECTION_FONT, tinygui::COLOR_CYAN);
                 
                 tinygui::label(widgetX, subContentY + 50, "List Box:");
                 int listClicked = tinygui::listBox(widgetX, subContentY + 75, 150, 120, listItems, 5, selectedListItem);
@@ -186,27 +186,27 @@ int main() {
                 snprintf(selectionText, sizeof(selectionText), "List: %s, Dropdown: %s", 
                         selectedListItem >= 0 ? listItems[selectedListItem] : "None",
                         selectedDropdownItem >= 0 ? listItems[selectedDropdownItem] : "None");
-                tinygui::label(widgetX, subContentY + 250, selectionText, 1.8f, tinygui::COLOR_CYAN);
+                tinygui::label(widgetX, subContentY + 250, selectionText, tinygui::CAPTION_FONT, tinygui::COLOR_CYAN);
             }
             
             tinygui::endTabContent();
             
         } else if (activeSideTab == 2) { // Projects tab
-            tinygui::label(contentStartX, contentY, "Projects", 3.0f, tinygui::COLOR_CYAN);
-            tinygui::label(contentStartX, contentY + 50, "Project management features will be added here.", 2.0f, tinygui::THEME_TEXT);
+            tinygui::label(contentStartX, contentY, "Projects", tinygui::HEADING_FONT, tinygui::COLOR_CYAN);
+            tinygui::label(contentStartX, contentY + 50, "Project management features will be added here.", tinygui::BODY_FONT, tinygui::THEME_TEXT);
             
         } else if (activeSideTab == 3) { // Tools tab
-            tinygui::label(contentStartX, contentY, "Tools", 3.0f, tinygui::COLOR_CYAN);
-            tinygui::label(contentStartX, contentY + 50, "Development tools and utilities will be added here.", 2.0f, tinygui::THEME_TEXT);
+            tinygui::label(contentStartX, contentY, "Tools", tinygui::HEADING_FONT, tinygui::COLOR_CYAN);
+            tinygui::label(contentStartX, contentY + 50, "Development tools and utilities will be added here.", tinygui::BODY_FONT, tinygui::THEME_TEXT);
             
         } else if (activeSideTab == 4) { // Help tab
-            tinygui::label(contentStartX, contentY, "Help & Documentation", 3.0f, tinygui::COLOR_CYAN);
-            tinygui::label(contentStartX, contentY + 50, "NovaGUI Documentation", 2.5f, tinygui::COLOR_YELLOW);
-            tinygui::label(contentStartX, contentY + 80, "Quick Start Guide:", 2.0f, tinygui::THEME_TEXT);
-            tinygui::label(contentStartX, contentY + 110, "1. Include tinygui.h in your project", 1.8f, tinygui::THEME_TEXT);
-            tinygui::label(contentStartX, contentY + 130, "2. Call tinygui::init(width, height, title)", 1.8f, tinygui::THEME_TEXT);
-            tinygui::label(contentStartX, contentY + 150, "3. Create your main loop with beginFrame/endFrame", 1.8f, tinygui::THEME_TEXT);
-            tinygui::label(contentStartX, contentY + 170, "4. Add widgets like buttons, inputs, labels, etc.", 1.8f, tinygui::THEME_TEXT);
+            tinygui::label(contentStartX, contentY, "Help & Documentation", tinygui::HEADING_FONT, tinygui::COLOR_CYAN);
+            tinygui::label(contentStartX, contentY + 50, "NovaGUI Documentation", tinygui::SECTION_FONT, tinygui::COLOR_YELLOW);
+            tinygui::label(contentStartX, contentY + 80, "Quick Start Guide:", tinygui::BODY_FONT, tinygui::THEME_TEXT);
+            tinygui::label(contentStartX, contentY + 110, "1. Include tinygui.h in your project", tinygui::BODY_FONT, tinygui::THEME_TEXT);
+            tinygui::label(contentStartX, contentY + 130, "2. Call tinygui::init(width, height, title)", tinygui::BODY_FONT, tinygui::THEME_TEXT);
+            tinygui::label(contentStartX, contentY + 150, "3. Create your main loop with beginFrame/endFrame", tinygui::BODY_FONT, tinygui::THEME_TEXT);
+            tinygui::label(contentStartX, contentY + 170, "4. Add widgets like buttons, inputs, labels, etc.", tinygui::BODY_FONT, tinygui::THEME_TEXT);
             
             if (tinygui::autoButton(contentStartX, contentY + 210, "Visit GitHub Repository", 10.0f)) {
                 printf("Opening GitHub repository...\n");
@@ -221,10 +221,11 @@ int main() {
         } else {
             snprintf(statusText, sizeof(statusText), "Sidebar: %s", sideTabNames[activeSideTab]);
         }
-        tinygui::label(contentStartX, contentY + contentH + 20, statusText, 1.5f, tinygui::THEME_TEXT_DIM);
+        tinygui::label(contentStartX, contentY + contentH + 20, statusText, tinygui::CAPTION_FONT, tinygui::THEME_TEXT_DIM);
 
         tinygui::endFrame(); // Automatically handles dropdown menus!
     }
 
+    tinygui::shutdown();
     return 0;
 }

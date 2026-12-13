@@ -10,7 +10,7 @@ A powerful, easy-to-use C++ GUI library for building desktop applications with m
 - **Windows** with minimum size constraints (800×600)
 - **Labels** with custom colors and scaling
 - **Buttons** with hover effects and click detection
-- **Text Input** with cursor, text selection, copy/paste support
+- **Text Input** with cursor and text selection
 - **Checkboxes** with custom text labels
 - **Sliders** with customizable ranges
 - **Progress Bars** with custom colors
@@ -34,8 +34,8 @@ A powerful, easy-to-use C++ GUI library for building desktop applications with m
 - **Layout-aware widgets** for rapid development
 
 ### 🔧 **Developer Features**
-- **Single header file** - just include `tinygui.h`
-- **No complex setup** - works out of the box
+- **Single public include** - include `tinygui.h`
+- **CMake build** with pinned GLFW
 - **Cross-platform** - Windows, macOS, Linux
 - **Beginner-friendly** API with extensive examples
 
@@ -267,53 +267,69 @@ tinygui::button(200, 100, 120, 40, "Button 2");
 
 ---
 
-## 🔧 **Build Instructions**
+## Build Instructions
 
-### **Prerequisites**
-1. **C++ Compiler** (GCC/MinGW, Visual Studio, or Clang)
-2. **GLFW Library** - Install via:
-   - **Windows (Conda)**: `conda install -c conda-forge glfw`
-   - **Windows (vcpkg)**: `vcpkg install glfw3`
-   - **Linux**: `sudo apt-get install libglfw3-dev`
-   - **macOS**: `brew install glfw`
+NovaGUI's CMake build requires CMake 3.24 or later, a C++20 compiler,
+a C compiler for the dependency build, and OpenGL development
+headers. On Windows use an MSVC toolchain with a Windows SDK or a
+MinGW-w64 toolchain with its Windows headers and import libraries. On
+macOS install Xcode Command Line Tools. On Debian or Ubuntu install
+`libgl1-mesa-dev` and `xorg-dev`; the pinned GLFW build defaults to X11 on Linux.
+Enable the Wayland backend with `-DGLFW_BUILD_WAYLAND=ON` after installing
+the Wayland development packages.
 
-### **Build Commands**
-
-#### **Windows (MinGW with Conda)**
-```bash
-g++ -o myapp.exe main.cpp \
-    -I"C:\Users\[User]\miniconda3\Library\include" \
-    -L"C:\Users\[User]\miniconda3\Library\lib" \
-    -lglfw3dll -lopengl32 -lglu32 -lgdi32
+```sh
+cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
+cmake --build build --config Release
+ctest --test-dir build -C Release --output-on-failure
 ```
 
-#### **Windows (Manual GLFW)**
-```bash
-g++ -o myapp.exe main.cpp -std=c++17 \
-    -I"C:\glfw\include" \
-    -L"C:\glfw\lib-mingw-w64" \
-    -lglfw3 -lopengl32 -lgdi32 \
-    -static-libgcc -static-libstdc++
+CMake downloads and verifies pinned GLFW 3.4, FreeType 2.14.3, and
+HarfBuzz 12.3.2 sources. Use
+`-DNOVAGUI_USE_SYSTEM_GLFW=ON` for an installed GLFW 3.4-compatible CMake
+package, or `-DFETCHCONTENT_SOURCE_DIR_GLFW=/path/to/glfw-3.4` for a
+previously verified local source tree. Use `-DNOVAGUI_USE_SYSTEM_FREETYPE=ON`
+to link an installed FreeType 2.14 or newer.
+
+Run `novagui_demo` from the directory containing the executable so it finds
+both demo images. On a single-config build this is `build`. With the Visual
+Studio generator it is typically `build/Release`. Enable the OpenGL smoke
+test with `-DNOVAGUI_TEST_GRAPHICS=ON` on a machine with a usable desktop.
+
+Applications that add this project via `add_subdirectory` link
+`NovaGUI::NovaGUI` and include `tinygui.h`. Call
+`tinygui::shutdown()` after the frame loop to release the window and context.
+
+### Typography
+
+```cpp
+tinygui::label(20, 20, "Settings", tinygui::HEADING_FONT);
+const tinygui::FontStyle custom{16, tinygui::FontWeight::Medium};
+tinygui::alignedLabel(20, 60, 240, 32, "Centered", custom);
+const auto metrics = tinygui::measureText("Centered", custom);
 ```
 
-#### **Linux**
-```bash
-g++ -o myapp main.cpp -lglfw -lGL -lX11 -lpthread -ldl
-```
+Font sizes use logical pixels. Existing float-scale labels and measurements
+still work with a scale of `2.0f` corresponding to 14 logical pixels.
+`tinygui::setFontFile(path)` loads a local TrueType or OpenType font and an
+empty path restores automatic selection. The default uses Segoe UI Variable
+or Segoe UI on Windows when installed, with a redistributable Noto Sans
+fallback included under the SIL Open Font License.
 
-#### **macOS**
-```bash
-g++ -o myapp main.cpp -lglfw -framework OpenGL -framework Cocoa -framework IOKit
-```
+Portions of this software are copyright © 1996–2026 The FreeType Project
+(https://freetype.org). All rights reserved. See the
+[FreeType license](licenses/FreeType.txt), [HarfBuzz license](licenses/HarfBuzz.txt),
+and [Noto Sans license](assets/fonts/OFL-NotoSans.txt).
 
----
+See [ARCHITECTURE.md](ARCHITECTURE.md) for the module map and findings.
+
 
 ## 📁 **File Structure**
 ```
 YourProject/
-├── tinygui.h          # Main library (single header)
-├── stb_easy_font.h    # Font rendering (included)
-├── main.cpp           # Your application
+├── tinygui.h          # Public entry point
+├── novagui/detail/    # Internal implementation headers
+├── main.cpp           # Demo application
 └── README.md
 ```
 
