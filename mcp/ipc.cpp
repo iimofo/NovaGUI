@@ -119,7 +119,8 @@ std::string Endpoint::poll() {
     if (busy) {
         if (sent < outgoing.size()) {
             DWORD n = 0;
-            if (!WriteFile(handle, outgoing.data() + sent, DWORD(outgoing.size() - sent), &n, nullptr)) {
+            if (!WriteFile(handle, outgoing.data() + sent,
+                           DWORD(std::min<size_t>(65536, outgoing.size() - sent)), &n, nullptr)) {
                 reset();
                 return {};
             }

@@ -148,7 +148,10 @@ struct Bridge::Impl {
     std::function<bool(sem::Id)> permitted;
     bool awaiting = false;
     explicit Impl(Mode m, std::function<bool(sem::Id)> fn) : mode(m), permitted(std::move(fn)) {}
-    void reply(J data) { pipe.reply(data.dump(-1, ' ', false, J::error_handler_t::replace)); }
+    void reply(J data) {
+        pipe.reply(data.dump(-1, ' ', false, J::error_handler_t::replace));
+        pipe.poll();
+    }
     void handle(const J &req, ui::Theme &theme) {
         auto name = req.at("tool").get<std::string>();
         auto &a = req.at("args");
