@@ -99,8 +99,8 @@ target_link_libraries(novagui PUBLIC glfw OpenGL::GL PRIVATE Threads::Threads
     ${novagui_freetype} harfbuzz utf8proc SheenBidi::SheenBidi)
 
 if(WIN32)
-    target_sources(novagui PRIVATE novagui/uia.cpp)
-    target_link_libraries(novagui PRIVATE ole32 oleaut32 uuid advapi32 uiautomationcore comctl32)
+    target_sources(novagui PRIVATE novagui/uia.cpp novagui/ime.cpp)
+    target_link_libraries(novagui PRIVATE ole32 oleaut32 uuid advapi32 uiautomationcore comctl32 imm32)
 endif()
 
 if(NOVAGUI_BUILD_DEMO)

@@ -132,6 +132,7 @@ inline bool init(int w, int h, const char* title) {
 inline void shutdown() {
     if (!ctx.window) return;
     glfwMakeContextCurrent(ctx.window);
+    ime::detach();
     access::disable();
     detail::releaseFontAtlas();
     detail::bindClipboardWindow(nullptr);
@@ -193,6 +194,7 @@ inline void endFrame() {
     detail::pushLayer(detail::Layer::Modal);
     drawModalDialog();
     detail::popLayer();
+    ime::finish();
     sem::session.finish();
     access::publish();
     detail::submitDrawing();

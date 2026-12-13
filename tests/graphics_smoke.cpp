@@ -1,5 +1,9 @@
 #include "tinygui.h"
 
+#ifdef _WIN32
+#define GLFW_EXPOSE_NATIVE_WIN32
+#include <GLFW/glfw3native.h>
+#endif
 #include <cstdio>
 
 namespace {
@@ -176,6 +180,14 @@ int main(int argc, char** argv) {
     input(20, 50, 250, 35, editor);
     endFrame();
     ok &= check(editor.text.empty(), "Queued backspace split a combining cluster");
+#ifdef _WIN32
+    ok &= check(ime::attach(ctx.window), "IME attachment failed");
+    ime::anchor(editor.identity.value, 40, 80, 20, false);
+    SendMessageW(glfwGetWin32Window(ctx.window), WM_IME_STARTCOMPOSITION, 0, 0);
+    ok &= check(ime::composing(), "IME start");
+    SendMessageW(glfwGetWin32Window(ctx.window), WM_IME_ENDCOMPOSITION, 0, 0);
+    ok &= check(!ime::composing(), "IME end");
+#endif
     const GLenum error = glGetError();
     if (error != GL_NO_ERROR) std::fprintf(stderr, "OpenGL error: 0x%x\n", error);
     ok &= error == GL_NO_ERROR;

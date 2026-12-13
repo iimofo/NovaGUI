@@ -565,6 +565,7 @@ int main(int argc, char **argv) {
     setGpuProfiling(true);
     glfwSwapInterval(bench ? 0 : 1);
     Gallery app;
+    for(int i=1;i<argc;++i)if(argv[i]=="--ime"sv&&!ime::attach(ctx.window))return 3;
     for(int i=1;i<argc;i++)if(argv[i]=="--uia"sv&&!tinygui::access::enable(ctx.window))return 2;
 #ifdef NOVAGUI_MCP
     std::unique_ptr<mcp::Bridge> bridge;

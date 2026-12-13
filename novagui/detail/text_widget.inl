@@ -322,6 +322,17 @@ inline bool styledInput(float x, float y, float w, float h, InputState& state, c
         detail::drawText(mirror ? x + 8 + std::max(0.f, width - measureText(hint, view.style).width) : textX, textY, hint, view.style, hintColor.r, hintColor.g,
             hintColor.b, hintColor.a, 0, std::max(0.0f, width - 2));
     }
+    if (active) {
+        const float px = textX + caret.x, py = textY + caret.line * lineHeight;
+        auto preedit = ime::anchor(id, int(px * ctx.windowScaleX), int(py * ctx.windowScaleY),
+            int(lineHeight * ctx.windowScaleY), secret);
+        if (!preedit.empty()) {
+            float extent = measureText(preedit, view.style).width;
+            drawRect(px, py, extent, lineHeight, palette ? palette->control : THEME_INPUT_ACTIVE);
+            detail::drawText(px, py, preedit, view.style, ink.r, ink.g, ink.b, ink.a, 0, extent);
+            drawLine(px, py + lineHeight - 1, px + extent, py + lineHeight - 1, ink);
+        }
+    }
     if (active && std::fmod(glfwGetTime() - state.blinkStart, 1.0) < 0.5) {
         const float cy = textY + caret.line * lineHeight;
         drawLine(textX + caret.x, cy + 1, textX + caret.x, cy + lineHeight - 1, ink);
