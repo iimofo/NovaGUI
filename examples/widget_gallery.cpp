@@ -1,4 +1,7 @@
 #include "tinygui.h"
+#ifdef NOVAGUI_MCP
+#include "mcp/bridge.h"
+#endif
 #include <fstream>
 #include <iostream>
 #ifdef _WIN32
@@ -558,9 +561,22 @@ int main(int argc, char **argv) {
     setGpuProfiling(true);
     glfwSwapInterval(bench ? 0 : 1);
     Gallery app;
+#ifdef NOVAGUI_MCP
+    std::unique_ptr<mcp::Bridge> bridge;
+    for(int j=1;j<argc;++j)if(argv[j]=="--mcp-readonly"sv||argv[j]=="--mcp-interactive"sv){
+        auto mode=argv[j]=="--mcp-interactive"sv?mcp::Mode::Interactive:mcp::Mode::ReadOnly;
+        bridge=std::make_unique<mcp::Bridge>(mode,[](WidgetId id){
+            return !(id>=515&&id<=517)&&id!=714&&id!=715;
+        });
+        break;
+    }
+#endif
     bool first = true;
     while (!windowShouldClose()) {
         pollEvents();
+#ifdef NOVAGUI_MCP
+        if(bridge)bridge->pump(app.ui.theme);
+#endif
         float w, h;
         detail::logicalWindowSize(w, h);
         beginFrame();
