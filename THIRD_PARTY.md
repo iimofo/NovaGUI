@@ -5,7 +5,7 @@ NovaGUI is MIT licensed. Retain LICENSE and the licenses directory when redistri
 | Component | Role | Terms and notice |
 | --- | --- | --- |
 | GLFW 3.4 | Windows and events | zlib/libpng, GLFW.md |
-| FreeType 2.14.3 | Rasterization | FreeType Project License, FreeType.txt |
+| FreeType 2.15.0 | Rasterization | FreeType Project License, FreeType.txt |
 | HarfBuzz 12.3.2 | Shaping | MIT-style, HarfBuzz.txt |
 | utf8proc 2.11.0 | Segmentation | MIT and Unicode data terms, utf8proc.md |
 | SheenBidi 3.1.0 | Bidirectional layout | Apache-2.0, SheenBidi.txt and SheenBidi-NOTICE.txt |

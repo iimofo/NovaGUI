@@ -54,6 +54,7 @@ if(NOVAGUI_USE_SYSTEM_FREETYPE)
     set(novagui_freetype Freetype::Freetype)
 else()
     include(FetchContent)
+    set(FT_DISABLE_HVF ON)
     set(FT_DISABLE_ZLIB ON)
     set(FT_DISABLE_BZIP2 ON)
     set(FT_DISABLE_PNG ON)
@@ -61,8 +62,8 @@ else()
     set(FT_DISABLE_BROTLI ON)
     set(SKIP_INSTALL_ALL ON)
     FetchContent_Declare(freetype
-        URL https://codeload.github.com/freetype/freetype/tar.gz/refs/tags/VER-2-14-3
-        URL_HASH SHA256=dc49de6b01a266eef4876a4dd34d9842c475d3e28ff2eff63bd2fb760ab56261
+        URL https://codeload.github.com/freetype/freetype/tar.gz/refs/tags/VER-2-15-0
+        URL_HASH SHA256=87c7f1f8699b91e89f773f7dcfa505b044e1dae67f62a55d4e29c3afdcac4fb8
         TLS_VERIFY TRUE
     )
     FetchContent_MakeAvailable(freetype)
