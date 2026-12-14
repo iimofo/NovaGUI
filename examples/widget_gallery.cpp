@@ -562,6 +562,9 @@ int main(int argc, char **argv) {
     for(int i=1;i<argc;++i)if(argv[i]=="--inspector"sv)inspector=std::make_unique<DeveloperInspector>();
     if (!tinygui::init(inspector?1480:1140, 740, "NovaGUI Widget Gallery", backend))
         return 1;
+    struct WindowLifetime {
+        ~WindowLifetime() { tinygui::shutdown(); }
+    } lifetime;
     setGpuProfiling(true);
     glfwSwapInterval(bench ? 0 : 1);
     Gallery app;
@@ -599,5 +602,4 @@ int main(int argc, char **argv) {
         }
         first = false;
     }
-    shutdown();
 }

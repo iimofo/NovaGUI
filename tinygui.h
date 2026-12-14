@@ -25,11 +25,6 @@
 #include "novagui/detail/draw_list.h"
 #include "novagui/detail/input_router.h"
 
-// Include STB Image for loading image files
-#define STB_IMAGE_STATIC
-#define STB_IMAGE_IMPLEMENTATION
-#include "stb_image.h"
-
 #include <cstring>
 #include <cstdio>
 #include <cmath>

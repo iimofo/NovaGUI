@@ -80,7 +80,7 @@ struct Tree {
 struct Request {
     Id id = 0;
     Action action = None;
-    std::string text;
+    std::string text{};
     double number = 0;
     bool consumed = false;
 };

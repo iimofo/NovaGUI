@@ -40,6 +40,7 @@ inline bool autoButton(float x, float y, const char* text, float padding = 8.0f)
 
 // Single vertical tab button
 inline bool verticalTab(float x, float y, float w, float h, const char* text, bool isActive, bool showIcon = false) {
+    (void)showIcon;
     const auto id = detail::positionId("sidebar", x, y, widgetId(text ? text : ""));
     const Rect bounds{x, y, w, h};
     detail::registerWidget(id, bounds);

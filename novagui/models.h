@@ -24,7 +24,7 @@ struct Model {
     // Views refer to storage owned by the model provider.
     std::function<std::string_view(size_t, size_t)> cell;
     std::uint64_t revision = 0;
-    std::function<bool(size_t, size_t, size_t)> less;
+    std::function<bool(size_t, size_t, size_t)> less{};
     // Optional stable identity for a view reconstructed each frame.
     const void *identity = nullptr;
 };
@@ -55,7 +55,8 @@ struct Table {
             return;
         if (source != owner || revision != m.revision || rows != m.rows)
             selection.clear();
-        source = owner;
+        // Only cache a completed index. A provider can throw during filtering or sorting.
+        source = nullptr;
         revision = m.revision;
         rows = m.rows;
         query = filter;
@@ -65,8 +66,10 @@ struct Table {
         scroll = 0;
         order.clear();
         indexed = column >= 0 || !filter.empty();
-        if (!indexed)
+        if (!indexed) {
+            source = owner;
             return;
+        }
         for (size_t i = 0; i < m.rows; ++i) {
             if (stop.stop_requested())
                 throw Cancelled{};
@@ -84,6 +87,7 @@ struct Table {
                     std::swap(a, b);
                 return m.less ? m.less(a, b, column) : m.cell(a, column) < m.cell(b, column);
             });
+        source = owner;
     }
 
   public:

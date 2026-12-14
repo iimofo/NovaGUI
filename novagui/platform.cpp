@@ -11,7 +11,7 @@
 namespace tinygui::ui {
 Scheme systemScheme() {
 #ifdef _WIN32
-    HIGHCONTRASTW hc{sizeof(hc)};
+    HIGHCONTRASTW hc{sizeof(hc), 0, nullptr};
     if (SystemParametersInfoW(SPI_GETHIGHCONTRAST, sizeof(hc), &hc, 0) && (hc.dwFlags & HCF_HIGHCONTRASTON))
         return Scheme::HighContrast;
     DWORD light = 1, size = sizeof(light);

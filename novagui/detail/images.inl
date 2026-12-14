@@ -30,19 +30,7 @@ inline bool createTestImage(const char* name, int size = 64) {
     return loadImageFromData(name, pixels.data(), size, size);
 }
 
-inline bool loadImageFromFile(const char* name, const char* filepath) {
-    if (!name || !filepath) return false;
-    int width, height, channels;
-    std::unique_ptr<unsigned char, decltype(&stbi_image_free)> pixels(
-        stbi_load(filepath, &width, &height, &channels, 4), stbi_image_free);
-    if (!pixels) {
-        std::printf("Failed to load image: %s\n", filepath);
-        return false;
-    }
-    if (!loadImageFromData(name, pixels.get(), width, height)) return false;
-    std::printf("Successfully loaded image: %s (%dx%d)\n", filepath, width, height);
-    return true;
-}
+bool loadImageFromFile(const char* name, const char* filepath);
 
 inline void image(float x, float y, float w, float h, const char* name) {
     const auto it = name ? ctx.imageCache.find(name) : ctx.imageCache.end();

@@ -44,6 +44,22 @@ void testAsync() {
 }
 void logic() {
     testAsync();
+    {
+        Table retry;
+        bool fail = true;
+        Model model{3, names, [&](size_t i, size_t) {
+            if (fail && i == 1) throw std::runtime_error("provider unavailable");
+            return names[i];
+        }};
+        try {
+            retry.refresh(model, "a");
+            CHECK(false);
+        } catch (const std::runtime_error &) {
+            fail = false;
+        }
+        retry.refresh(model, "a");
+        CHECK(retry.count() == 3);
+    }
     auto dark = preset(Scheme::Dark), light = preset(Scheme::Light);
     CHECK(light.canvas.r > dark.canvas.r);
     CHECK(preset(Scheme::HighContrast).border >= 2);

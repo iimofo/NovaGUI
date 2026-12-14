@@ -82,7 +82,7 @@ int main(int argc, char** argv) {
         float sidebarWidth = tinygui::getSidebarWidth();
         
         // Draw vertical sidebar
-        int sideTabClicked = tinygui::verticalTabBar(0, menuOffset, sidebarWidth, sideTabNames, 5, activeSideTab);
+        tinygui::verticalTabBar(0, menuOffset, sidebarWidth, sideTabNames, 5, activeSideTab);
         
         // Main content area (offset by sidebar width)
         float contentStartX = sidebarWidth + 10;
@@ -110,7 +110,7 @@ int main(int argc, char** argv) {
             
             // Horizontal tab bar within Settings
             float tabY = contentY + 50;
-            int tabClicked = tinygui::tabBar(contentStartX, tabY, 600, 30, tabNames, 4, activeTab);
+            tinygui::tabBar(contentStartX, tabY, 600, 30, tabNames, 4, activeTab);
             
             // Tab content area
             float subContentY = tabY + 35;
