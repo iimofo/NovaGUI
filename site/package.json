@@ -1,0 +1,11 @@
+{
+  "name": "novagui-manual",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "node prepare.mjs && vitepress build"
+  },
+  "devDependencies": {
+    "vitepress": "2.0.0-alpha.21"
+  }
+}

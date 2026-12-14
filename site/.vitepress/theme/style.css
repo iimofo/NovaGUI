@@ -1,0 +1,7 @@
+:root { --vp-c-brand-1:#3452c5; --vp-c-brand-2:#344bc0; --vp-c-brand-3:#394ecc;
+ --vp-home-hero-name-color:transparent; --vp-home-hero-name-background:linear-gradient(110deg,#526bf6,#008679) }
+.dark { --vp-c-brand-1:#98baff; --vp-c-brand-2:#7f98fa;
+ --vp-home-hero-name-background:linear-gradient(100deg,#a3baff,#55e4ca) }
+.VPHero .image-src { max-width:94%; max-height:92%; border-radius:12px; box-shadow:0 24px 72px #324bb433 }
+.vp-doc img { border-radius:10px; border:1px solid var(--vp-c-divider); margin:20px auto 36px }
+.VPFeature { border-top:3px solid var(--vp-c-brand-2) }

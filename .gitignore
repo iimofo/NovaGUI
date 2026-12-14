@@ -1,3 +1,9 @@
 /.phase1/
 /build/
 /CMakeUserPresets.json
+/site/node_modules/
+/site/.vitepress/cache/
+/site/.vitepress/dist/
+/site/generated/
+/site/public/api/
+/site/public/dark.png

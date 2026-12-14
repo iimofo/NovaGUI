@@ -1,0 +1,7 @@
+{
+  "name": "novagui",
+  "version-string": "2.0.0-beta.1",
+  "description": "Local static NovaGUI SDK overlay for single-configuration release triplets",
+  "license": "MIT",
+  "dependencies": [ { "name": "vcpkg-cmake", "host": true } ]
+}
