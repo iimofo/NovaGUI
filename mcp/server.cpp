@@ -178,6 +178,7 @@ int main() {
     _setmode(_fileno(stdout), _O_BINARY);
     std::ios::sync_with_stdio(false);
     std::cin.tie(nullptr);
+    std::cerr << "novagui-mcp stdio ready (" << current << ")\n";
     Server server;
     std::string line;
     int ch;

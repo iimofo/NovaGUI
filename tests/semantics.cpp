@@ -29,6 +29,26 @@ int main() {
         return 3;
     s.finish();
     auto saved = s.snapshot;
+    s.begin(viewport, {}, {1, 1});
+    s.frame->add(n);
+    auto child = n;
+    child.parent = n.id;
+    child.id = 2;
+    child.role = "slider";
+    child.sensitive = false;
+    child.actions = sem::Focus | sem::Set;
+    auto *slider = s.frame->add(child);
+    if (!slider || !slider->sensitive || slider->allowed(sem::Set))
+        return 5;
+    slider->number = 42;
+    slider->max = 100;
+    slider->value = "42";
+    slider->selected = true;
+    s.finish();
+    auto *published = s.snapshot->find(child.id);
+    if (!published || published->name != "slider" || !published->value.empty() ||
+        !published->description.empty() || published->number || published->max || published->selected)
+        return 6;
     n.sensitive = false;
     n.value.clear();
     n.description.clear();

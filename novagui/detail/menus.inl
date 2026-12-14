@@ -41,6 +41,8 @@ inline bool menuBar(const char** menuTitles, int menuCount) {
         detail::registerWidget(id, title);
         bool hovered = detail::widgetHovered(id, title);
         bool isActive = (ctx.activeMenu == i);
+        if (auto* n = sem::expose(id,title,"menuitem",menuTitles[i],sem::Focus|sem::Invoke))
+            n->expanded = isActive;
         
         // Draw menu title background if hovered or active
         if (hovered || isActive) {
@@ -53,7 +55,7 @@ inline bool menuBar(const char** menuTitles, int menuCount) {
         
         // Handle menu interaction
         if (hovered) ctx.hoveredMenu = i;
-        if (detail::takePress(id, title) || detail::activationKey(id)) {
+        if (detail::takePress(id, title) || detail::activationKey(id) || sem::take(id,sem::Invoke)) {
             ctx.activeMenu = ctx.activeMenu == i ? -1 : i;
             router.priority = detail::InputLayer::Menu;
             menuClicked = true;
@@ -99,6 +101,7 @@ inline int dropdownMenu(float x, float y, MenuItem* items, int itemCount) {
         } else {
             const auto id = widgetId(items[i].text, widgetId("menuItem", ctx.activeMenu * 32 + i));
             const Rect row{x, itemY, menuW, itemH};
+            sem::expose(id,row,"menuitem",items[i].text,sem::Focus|sem::Invoke,!items[i].enabled);
             if (items[i].enabled) detail::registerWidget(id, row);
             bool hovered = detail::widgetHovered(id, row) || focusedWidget() == id;
             
@@ -112,7 +115,7 @@ inline int dropdownMenu(float x, float y, MenuItem* items, int itemCount) {
             alignedLabel(x + 10, itemY, menuW - 20, itemH, items[i].text, MENU_FONT, textColor, TextAlign::Left);
             
             // Handle click
-            if (items[i].enabled && (detail::takePress(id, row) || detail::activationKey(id))) {
+            if (items[i].enabled && (detail::takePress(id, row) || detail::activationKey(id) || sem::take(id,sem::Invoke))) {
                 clickedItem = i;
                 ctx.activeMenu = -1; // Close menu after selection
             }

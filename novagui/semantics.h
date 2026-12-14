@@ -33,6 +33,13 @@ struct Node {
     float min = 0, max = 0, number = 0;
     size_t rows = 0, columns = 0, row = 0, column = 0;
     float padding = 0, margin = 0;
+    void redact() {
+        value.clear();
+        description.clear();
+        min = max = number = 0;
+        selected = expanded = false;
+        actions &= Focus;
+    }
     bool allowed(Action a) const {
         return visible && enabled && !blocked && (actions & a) && (!sensitive || a == Focus);
     }
@@ -51,13 +58,16 @@ struct Tree {
             ++duplicates;
             return nullptr;
         }
-        if (n.parent && find(n.parent))
-            nodes[index.at(n.parent)].children.push_back(n.id);
-        if (n.sensitive) {
-            n.value.clear();
-            n.description.clear();
-            n.actions &= Focus;
+        if (auto it = index.find(n.parent); it != index.end()) {
+            auto &parent = nodes[it->second];
+            parent.children.push_back(n.id);
+            if (parent.sensitive) {
+                n.sensitive = true;
+                n.name = n.role;
+            }
         }
+        if (n.sensitive)
+            n.redact();
         auto r = n.bounds, c = n.clip;
         n.screen = {origin.x + r.x * scale.x, origin.y + r.y * scale.y, r.width * scale.x,
                     r.height * scale.y};
@@ -103,8 +113,13 @@ struct Session {
         frame->add(std::move(n));
     }
     void finish() {
-        if (frame)
-            snapshot = std::move(frame);
+        if (!frame)
+            return;
+        // Widgets can populate range and selection fields after insertion.
+        for (auto &node : frame->nodes)
+            if (node.sensitive)
+                node.redact();
+        snapshot = std::move(frame);
     }
 };
 inline Session session;

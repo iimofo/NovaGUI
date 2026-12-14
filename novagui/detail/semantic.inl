@@ -72,7 +72,7 @@ inline void range(Id id, Rect r, std::string_view name, float &v, float lo, floa
         n->min = lo;
         n->max = hi;
         n->number = v;
-        n->value = std::to_string(v);
+        if (!n->sensitive) n->value = std::to_string(v);
         if (session.request.number >= lo && session.request.number <= hi && take(id, Set))
             v = float(session.request.number);
     }

@@ -55,7 +55,7 @@ J describe(const sem::Node &n) {
         out["row"] = n.row;
         out["column"] = n.column;
     }
-    if (n.role == "slider") {
+    if (n.role == "slider" && !n.sensitive) {
         out["minimum"] = n.min;
         out["maximum"] = n.max;
     }

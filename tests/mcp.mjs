@@ -78,6 +78,11 @@ try{
  for(let [name,args] of [['execute',{}],['click_widget',{id:1}],['inspect_theme',{app:'foo',path:'bad'}],['type_text',{app:'a',id:'2',text:'a'.repeat(4097)}]]){
  assert.equal((await call('tools/call',{name,arguments:args},true)).error.code,-32602);}
  await tool('get_widget_tree',{app:'../invalid'},true);
+ gallery=spawn(galleryPath,[],{windowsHide:true,stdio:'ignore'});
+ await sleep(900);
+ assert.equal(gallery.exitCode,null);
+ assert(!(await tool('list_applications')).applications.some(k=>k.startsWith(gallery.pid+'-')));
+ await stop();
  await launch('--mcp-readonly');
  const cancelled=++id;
  send({id:cancelled,method:'tools/call',params:{name:'get_widget_tree',arguments:{app}}});
@@ -93,10 +98,14 @@ try{
  const tree=await tool('get_widget_tree');assert(tree.nodes.length>15);
  assert.equal((await tool('inspect_accessibility')).duplicates,0);
  const theme=await find('Theme');await tool('inspect_layout',{id:theme});
- await tool('click_widget',{id:theme});await click('Dark');
+ const locked=await find('Locked');
+ const background=await find('Data table');
+ await tool('click_widget',{id:theme});
+ await tool('click_widget',{id:background},true);
+ await click('Dark');
  assert((await tool('inspect_theme'))['canvas.r']<.2);
  await click('Theme');await click('Light');assert((await tool('inspect_theme'))['canvas.r']>.8);
- await tool('click_widget',{id:await find('Locked')},true);
+ await tool('click_widget',{id:locked},true);
  await click('Data table');await click('Region');
  assert.equal((await tool('inspect_widget',{id:await find('Region')})).value,'ascending');
  const row=(await tool('find_widget',{query:'row'})).nodes.find(n=>n.role==='row');

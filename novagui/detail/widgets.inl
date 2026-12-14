@@ -228,6 +228,7 @@ inline int listBox(float x, float y, float w, float h, const char** items, int i
     const Rect bounds{x, y, w, h};
     detail::registerWidget(id, bounds);
     sem::expose(id,bounds,"list","List",sem::Focus);
+    sem::Group listGroup(id);
     auto& router = ctx.inputRouter;
     if (router.focus == id && router.permitted(router.layer, id)) {
         if (router.takeKey(id, GLFW_KEY_UP)) clickedItem = std::max(0, selectedIndex - 1);
@@ -242,6 +243,8 @@ inline int listBox(float x, float y, float w, float h, const char** items, int i
         float itemY = y + i * itemHeight;
         const Rect row{x, itemY, w, itemHeight};
         bool hovered = detail::widgetHovered(id, row);
+        const auto child = widgetId("listRow", widgetId("owner",id) ^ i);
+        sem::expose(child,row,"row",items[i],sem::Invoke,false,i==selectedIndex,{},false,id);
         bool isSelected = (i == selectedIndex);
         
         // Item background
@@ -255,7 +258,7 @@ inline int listBox(float x, float y, float w, float h, const char** items, int i
         alignedLabel(x + 8, itemY, w - 16, itemHeight, items[i], BODY_FONT, THEME_TEXT, TextAlign::Left);
         
         // Handle click
-        if (detail::takePress(id, row)) {
+        if (detail::takePress(id, row) || sem::take(child,sem::Invoke)) {
             selectedIndex = i;
             clickedItem = i;
         }
@@ -295,7 +298,9 @@ inline int dropdown(float x, float y, float w, float h, const char** items, int 
     drawLine(arrowX, arrowY - 2, arrowX + 4, arrowY + 2);
     drawLine(arrowX + 4, arrowY + 2, arrowX + 8, arrowY - 2);
 
-    sem::expose(id,bounds,"combobox","Dropdown",sem::Focus|sem::Invoke);
+    if (auto* node = sem::expose(id,bounds,"combobox","Dropdown",sem::Focus|sem::Invoke,
+            false,false,hasItem ? items[selectedIndex] : "")) node->expanded = isOpen;
+    sem::Group popupGroup(id);
     const bool pressed = detail::takePress(id, bounds);
     const bool activated = detail::activationKey(id) || sem::take(id,sem::Invoke);
     int clicked = -1;
@@ -329,11 +334,13 @@ inline int dropdown(float x, float y, float w, float h, const char** items, int 
     for (int row = 0; row < visible; ++row) {
         const int index = first + row;
         const Rect item{x, list.y + row * 25, w, 25};
+        const auto child = widgetId("option", widgetId("owner",id) ^ index);
+        sem::expose(child,item,"menuitem",items[index],sem::Invoke,false,index==selectedIndex,{},false,id);
         const bool itemHovered = detail::widgetHovered(id, item);
         if (index == selectedIndex || itemHovered)
             drawRect(item.x, item.y, item.width, item.height, index == selectedIndex ? THEME_SELECTION : THEME_BUTTON_HOVER);
         alignedLabel(x + 8, item.y, w - 16, 25, items[index], BODY_FONT, THEME_TEXT, TextAlign::Left);
-        if (detail::takePress(id, item)) {
+        if (detail::takePress(id, item) || sem::take(child,sem::Invoke)) {
             selectedIndex = clicked = index;
             router.closePopup();
             isOpen = false;

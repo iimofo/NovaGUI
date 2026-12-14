@@ -82,7 +82,7 @@ int dropdown(WidgetId id, Rect r, std::string_view title, Names items, MenuState
         ctx.inputRouter.openPopup(id);
     if(auto*n=sem::edit(id)){
         n->type=n->role="combobox";n->expanded=ctx.inputRouter.popup==id;
-        n->value=title;
+        if (!n->sensitive) n->value=title;
     }
     return menu(id, r, items, m, s, multiple);
 }

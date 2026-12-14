@@ -140,7 +140,7 @@ class Provider final : public Simple,
         *out = static_cast<T *>(this);
             PATTERN(IInvokeProvider, n.actions & sem::Invoke)
             PATTERN(IValueProvider, r == "edit" && !n.sensitive)
-            PATTERN(IRangeValueProvider, r == "slider")
+            PATTERN(IRangeValueProvider, r == "slider" && !n.sensitive)
             PATTERN(IToggleProvider, r == "checkbox" || r == "switch")
             PATTERN(IExpandCollapseProvider, r == "accordion" || r == "combobox" || n.type == "branch")
             PATTERN(ISelectionProvider, r == "table" || r == "list" || r == "tablist" || r == "navigation")
@@ -561,7 +561,7 @@ void publish() {
                 b.boolVal = n.enabled ? VARIANT_TRUE : VARIANT_FALSE;
                 UiaRaiseAutomationPropertyChangedEvent(p, UIA_IsEnabledPropertyId, a, b);
             }
-            if (n.role == "slider" && prev->number != n.number) {
+            if (n.role == "slider" && !n.sensitive && !prev->sensitive && prev->number != n.number) {
                 VARIANT a{}, b{};
                 a.vt = b.vt = VT_R8;
                 a.dblVal = prev->number;

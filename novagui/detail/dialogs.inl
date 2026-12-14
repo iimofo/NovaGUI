@@ -54,6 +54,9 @@ inline void drawModalDialog() {
 
     constexpr float width = 420, height = 200, buttonW = 80, buttonH = 32;
     const float x = (windowWidth - width) * 0.5f, y = (windowHeight - height) * 0.5f;
+    const auto panel = widgetId("modalWindow", 1);
+    sem::expose(panel,{x,y,width,height},"dialog",ctx.modal.title,sem::None);
+    sem::Group modalGroup(panel);
     drawRect(x, y, width, height, THEME_INPUT);
     drawRectOutline(x, y, width, height, THEME_TEXT);
     drawRect(x, y, width, 32, THEME_BUTTON);
