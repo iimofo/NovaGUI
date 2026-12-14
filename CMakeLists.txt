@@ -1,5 +1,26 @@
 cmake_minimum_required(VERSION 3.24)
 project(NovaGUI VERSION 2.0.0 LANGUAGES C CXX)
+set(NOVAGUI_VERSION "${PROJECT_VERSION}-beta.1")
+include(GNUInstallDirs)
+option(NOVAGUI_INSTALL "Install the SDK" ${PROJECT_IS_TOP_LEVEL})
+option(NOVAGUI_BUILD_SHARED "Build Unix shared library with system shared GLFW" OFF)
+option(NOVAGUI_STATIC_RUNTIME "Statically link MinGW executables" OFF)
+if(MINGW AND NOVAGUI_STATIC_RUNTIME)
+    add_link_options(-static)
+endif()
+if(MSVC)
+    add_compile_options(/utf-8)
+endif()
+# Keep embedded dependencies static, scoped to this directory.
+set(BUILD_SHARED_LIBS OFF)
+set(nova_kind STATIC)
+if(NOVAGUI_BUILD_SHARED)
+    if(NOT UNIX OR NOT NOVAGUI_USE_SYSTEM_GLFW)
+        message(FATAL_ERROR "Shared SDK requires Unix and NOVAGUI_USE_SYSTEM_GLFW=ON")
+    endif()
+    set(nova_kind SHARED)
+    set(CMAKE_POSITION_INDEPENDENT_CODE ON)
+endif()
 
 option(NOVAGUI_BUILD_DEMO "Build the NovaGUI demo" ${PROJECT_IS_TOP_LEVEL})
 option(NOVAGUI_BUILD_SHOWCASE "Build the renderer and input showcases" ${PROJECT_IS_TOP_LEVEL})
@@ -78,6 +99,10 @@ function(novagui_add_unicode)
         GIT_CONFIG core.symlinks=false
     )
     FetchContent_MakeAvailable(utf8proc sheenbidi)
+    # Bundle only the private archive, without installing a second SDK.
+    if(sheenbidi_SOURCE_DIR AND TARGET SheenBidi)
+        set_property(DIRECTORY "${sheenbidi_SOURCE_DIR}" PROPERTY EXCLUDE_FROM_ALL TRUE)
+    endif()
 endfunction()
 novagui_add_unicode()
 
@@ -90,13 +115,18 @@ add_custom_command(OUTPUT "${novagui_font_source}"
     VERBATIM
 )
 
-add_library(novagui STATIC novagui/query.cpp novagui/design.cpp novagui/platform.cpp novagui/layout.cpp novagui/typography.cpp novagui/unicode.cpp novagui/input.cpp novagui/renderer.cpp
+add_library(novagui ${nova_kind} novagui/query.cpp novagui/design.cpp novagui/platform.cpp novagui/layout.cpp novagui/typography.cpp novagui/unicode.cpp novagui/input.cpp novagui/renderer.cpp
     novagui/renderer_gl.cpp novagui/images.cpp "${novagui_font_source}")
 add_library(NovaGUI::NovaGUI ALIAS novagui)
-target_include_directories(novagui PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}")
+configure_file(cmake/version.h.in generated/novagui/version.h @ONLY)
+set_target_properties(novagui PROPERTIES EXPORT_NAME NovaGUI VERSION ${PROJECT_VERSION} SOVERSION 2)
+target_include_directories(novagui PUBLIC
+    "$<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}>"
+    "$<BUILD_INTERFACE:${CMAKE_CURRENT_BINARY_DIR}/generated>"
+    "$<INSTALL_INTERFACE:${CMAKE_INSTALL_INCLUDEDIR}>")
 target_compile_features(novagui PUBLIC cxx_std_20)
-target_link_libraries(novagui PUBLIC glfw OpenGL::GL PRIVATE Threads::Threads
-    ${novagui_freetype} harfbuzz utf8proc SheenBidi::SheenBidi)
+target_link_libraries(novagui PUBLIC "$<BUILD_INTERFACE:glfw>" OpenGL::GL PRIVATE Threads::Threads
+    "$<BUILD_INTERFACE:${novagui_freetype};harfbuzz;utf8proc;SheenBidi::SheenBidi>")
 
 if(WIN32)
     target_sources(novagui PRIVATE novagui/uia.cpp novagui/ime.cpp)
@@ -150,4 +180,7 @@ if(NOVAGUI_BUILD_MCP)
         message(FATAL_ERROR "The NovaGUI MCP transport currently requires Windows")
     endif()
     add_subdirectory(mcp)
+endif()
+if(NOVAGUI_INSTALL)
+    include(cmake/Install.cmake)
 endif()
