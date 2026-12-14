@@ -2,6 +2,10 @@
 
 ## Resume here
 
+The local 2.0.0-beta.1 work started at `c6f4e3c`. Read [PHASE7.md](PHASE7.md) for validation and [RELEASE_CHECKLIST.md](RELEASE_CHECKLIST.md) for remaining gates. No external distribution is authorized. Local fixes are in `2460f02`, SDK installation in `a339716`, the FreeType update in `8d41abd` and initial CI and documentation tooling in `6dd5e8a`.
+
+## Historical freeze
+
 NovaGUI 2.0 is feature-frozen on `development/v2`. The [Phase 6 record](PHASE6.md) covers the Windows 11 Pro LLVM-MinGW validation, 12/12 tests in each of Debug and Release, and demo and showcase smoke checks. MCP remains experimental and off by default. Keep changes local unless publication is authorized. Follow [AGENTS.md](AGENTS.md). Earlier phase records below are historical.
 
 | Checkpoint | Scope |
@@ -49,7 +53,7 @@ NovaGUI is a single-window immediate-mode framework. Initialize GLFW and use Nov
 | --- | --- |
 | CMake, C/C++ toolchain, Git | CMake 3.24 minimum. C++20 for NovaGUI and a C compiler for fetched dependencies. Git fetches the pinned SheenBidi revision. |
 | GLFW 3.4 and OpenGL | Windowing, events, clipboard and rendering. Core requires OpenGL 3.3. Legacy requests an OpenGL 2.1-compatible context. |
-| FreeType 2.14.3 and HarfBuzz 12.3.2 | Pinned rasterization and shaping dependencies. Their notices are in [licenses/](licenses/). |
+| FreeType 2.15.0 and HarfBuzz 12.3.2 | Pinned rasterization and shaping dependencies. Their notices are in [licenses/](licenses/). |
 | utf8proc 2.11.0 | Unicode 17.0 extended grapheme data. [MIT and Unicode data notices](licenses/utf8proc.md). |
 | SheenBidi 3.1.0 | Bidi algorithm at pinned commit `ad1e91b4fc0f70480bd817931c05699837b1b7fb`. [Apache 2.0 license](licenses/SheenBidi.txt) and [NOTICE](licenses/SheenBidi-NOTICE.txt). |
 | stb_image and Noto Sans | Local image decoder and embedded fallback font. [Font license](assets/fonts/OFL-NotoSans.txt). Windows system fonts are read from the host. |
@@ -107,4 +111,4 @@ Local screenshot artifacts are under `build/unicode-release/`: `unicode-showcase
 
 ## Next objectives
 
-Start with the [Phase 7 release checklist](ROADMAP.md#phase-7--public-beta-preparation). Verify the SDK outside the build tree, including LLVM-MinGW runtime dependencies. Keep deferred feature work in the 2.1 backlog.
+Continue with [open release gates](RELEASE_CHECKLIST.md), beginning with a clean Windows VM and actual CI runs. Keep deferred feature work in the 2.1 backlog.

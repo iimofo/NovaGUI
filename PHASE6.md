@@ -1,5 +1,7 @@
 # NovaGUI 2.0 Phase 6 feature freeze
 
+This is the historical freeze record. See [Phase 7](PHASE7.md) for the beta SDK, static runtime packaging and current verification.
+
 Local implementation checkpoint `b6f6f64` on `development/v2` closes feature development for 2.0. Phase 7 covers beta preparation. See the [roadmap](ROADMAP.md) for deferred 2.1 work.
 
 **MCP is experimental and disabled by default.** This classification covers both modes and all tools, including unfinished or unverified client integrations. The Windows build option `NOVAGUI_BUILD_MCP` defaults to `OFF`. Even with it enabled, the gallery requires an explicit bridge flag. Windows UI Automation and IME support remain independently selectable.

@@ -94,6 +94,8 @@ The table has four columns and a 1,000 × 580 logical viewport. One additional r
 
 ## Limits and recommendations for Phase 6
 
+These observations predate the [Phase 6 freeze](PHASE6.md). The [release report](PHASE7.md) compares the original measurements with the candidate.
+
 - Virtual drawing stayed nearly constant across these row counts. Synchronous filtering reached about 97–98 ms for one million records. Prioritize asynchronous or provider-side sorting and filtering. Today the optional index stores source row numbers. Filtering uses byte-wise case folding, and stable sorting defaults to lexicographic comparisons or a supplied comparator.
 - Tables and lists use fixed row pitch. Tree visibility rebuilds from the preorder sequence. Large selection ranges store individual indices. Callers must supply valid model storage and revision changes.
 - Numeric controls edit integers. The pickers use Gregorian year/month/day and 24-hour hour/minute segments, plus RGB sliders. Calendar grids, locale-specific date and time formatting and advanced color spaces remain open.

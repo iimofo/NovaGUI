@@ -40,10 +40,10 @@ The opt-in design system, controls, navigation, virtualized views, charts, notif
 
 ## Phase 7 — Public beta preparation
 
-Keep 2.0 feature-frozen. Limit implementation changes to packaging, compatibility and stability fixes.
+The [2.0.0-beta.1 local candidate](PHASE7.md) is feature-frozen. Public distribution requires owner approval after review of the [release gates](RELEASE_CHECKLIST.md).
 
-- [ ] Package the C++20 SDK, headers, libraries, assets, dependency information and licenses. Build a separate consumer using `tinygui.h` and verify runtime dependencies without a developer PATH.
-- [ ] Repeat Debug and Release tests, Core and Legacy graphics checks, and demo and showcase launches. Check both the default build and the optional Windows MCP configuration.
+- [x] Package the C++20 SDK, headers, libraries, assets, dependency information and licenses. Build a separate consumer using `tinygui.h` and verify runtime dependencies without a developer PATH.
+- [x] Repeat Debug and Release tests, Core and Legacy graphics checks, and demo and showcase launches. Check both the default build and the optional Windows MCP configuration.
 - [ ] Validate Windows with native MSVC and LLVM-MinGW, then Linux and macOS. Publish a support matrix with actual results and platform exclusions.
 - [ ] Check screen reader navigation and real IME composition on Windows. Document gaps, triage regressions and resolve release blockers.
 - [ ] Verify installation and quickstart instructions, API and migration notes, experimental flags, known issues and beta release notes. Review candidate artifacts before public distribution.

@@ -1,5 +1,17 @@
 # NovaGUI architecture
 
+## 2.0.0-beta.1 build and ownership
+
+The installed target is `NovaGUI::NovaGUI`. Use one compiler, runtime and configuration per prefix. The `tinygui.h` entry point brings in inline controls and context state. Compiled modules own devices, typography, the image decoder, query workers and Windows adapters. In particular, `novagui/images.cpp` instantiates stb_image once. Keep UI and rendering on the GLFW thread. Native Windows shared libraries are outside this candidate's ABI boundary.
+
+### Phase 6 services
+
+- A semantic session collects frame nodes by stable ID. Publication redacts sensitive values and creates a shared immutable snapshot. Windows UI Automation reads through a synchronized channel. Widget actions are queued and rechecked against the active frame. IMM32 maintains preedit state independently of committed GLFW characters.
+- AsyncQuery copies model descriptors and uses a single worker with a stop token. Callbacks and string views still borrow provider data. Changing the requested key cancels superseded work. The UI thread installs the latest completed index. Destruction joins the worker.
+- The optional Windows MCP server exchanges bounded messages with the gallery over local named pipes. Inspecting and acting require explicit runtime modes. See [limitations](PHASE6.md) and the [audit](PHASE7.md).
+
+The historical design records below describe the implementation at each checkpoint.
+
 NovaGUI provides immediate-mode widgets. Applications own widget values and call the functions that draw and interact with them each frame. GLFW provides windowing and input. FreeType rasterizes glyphs, HarfBuzz determines their placement, and stb_image decodes images. NovaGUI renders its widgets through OpenGL 3.3 Core or the selectable compatibility backend.
 
 | Module | Responsibility |

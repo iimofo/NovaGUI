@@ -1,0 +1,10 @@
+before 287.891 submit 287.933 submitted 288.101 swap 288.106 swapped 288.251 startup_ms 368.43 graphics 3.3.0 NVIDIA 617.42
+init 274.962 model ready 275.408 draw 287.883
+before 229.34 submit 229.369 submitted 229.552 swap 229.558 swapped 229.683 startup_ms 323.879 graphics 3.3.0 NVIDIA 617.42
+init 215.157 model ready 215.562 draw 229.335
+before 250.494 submit 250.514 submitted 250.652 swap 250.655 swapped 250.705 startup_ms 332.502 graphics 3.3.0 NVIDIA 617.42
+init 238.07 model ready 238.557 draw 250.491
+before 250.343 submit 250.365 submitted 250.534 swap 250.537 swapped 250.678 startup_ms 322.384 graphics 3.3.0 NVIDIA 617.42
+init 238.845 model ready 239.322 draw 250.338
+before 230.479 submit 230.503 submitted 230.65 swap 230.653 swapped 230.719 startup_ms 306.021 graphics 3.3.0 NVIDIA 617.42
+init 218.002 model ready 218.42 draw 230.476

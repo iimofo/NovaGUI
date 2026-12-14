@@ -1,5 +1,13 @@
 # Changelog
 
+## 2.0.0-beta.1 — local candidate
+
+- Added a relocatable CMake SDK, separate build configurations, version header, standalone consumers, release scripts and a local developer website with generated reference.
+- Moved stb_image implementation into the library. Include a separate decoder if your code used internal vendor declarations. Public NovaGUI calls are unchanged.
+- Fixed stale table results after callback exceptions and gallery cleanup on early adapter failure.
+- Updated bundled FreeType to 2.15.0 for security fixes. Windows candidate applications link LLVM-MinGW runtime libraries statically.
+- Preserved the Phase 6 feature freeze and default-off experimental MCP bridge. [Release notes](RELEASE_NOTES.md) cover migration and known limits.
+
 ## Unreleased — NovaGUI 2.0 Phase 6 feature freeze
 
 - Froze the 2.0 feature set for public beta preparation. All Windows MCP tools are experimental and disabled by default at build time and gallery startup. See [validation and known limitations](PHASE6.md).

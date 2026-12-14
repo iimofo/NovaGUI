@@ -1,5 +1,7 @@
 # NovaGUI 2.0 Phase 4 technical report
 
+Historical layout record. See [Phase 7](PHASE7.md) for the current SDK and platform matrix.
+
 Local work on `development/v2` builds on Phase 3 checkpoint `a15a951`. No new dependency or intentional source break. The existing cursor helpers, widget calls, text system, GLFW loop and both OpenGL backends remain available. No Phase 5 work or publication.
 
 ## Implementation
