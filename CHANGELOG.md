@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased — NovaGUI 2.0 Phase 6 feature freeze
+
+- Froze the 2.0 feature set for public beta preparation. All Windows MCP tools are experimental and disabled by default at build time and gallery startup. See [validation and known limitations](PHASE6.md).
+
+- Added widget snapshots, a live inspector, Windows UI Automation and optional local MCP tools. Menus, dialogs, list rows and dropdown options participate in the widget tree.
+- Sensitive groups mask descendant names and values. Sensitive sliders suppress numeric range data and Windows range change events.
+- Added opt-in Windows IME composition support and cancellable asynchronous table queries.
+
 ## Unreleased — NovaGUI 2.0 Phase 5
 
 - Added the opt-in `tinygui::ui::Kit`, light, dark, system and high-contrast presets, JSON profile exchange, vector icons and reduced-motion transitions.

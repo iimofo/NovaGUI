@@ -2,7 +2,7 @@
 
 ## Resume here
 
-Phase 5 is implemented locally on `development/v2`. See [PHASE5.md](PHASE5.md) for the Windows test record, screenshots, benchmark methodology and limitations. Phase 4 was verified and checkpointed before implementation. Keep changes local unless the owner explicitly authorizes publication. Read [AGENTS.md](AGENTS.md) before editing, and use [ARCHITECTURE.md](ARCHITECTURE.md), [ROADMAP.md](ROADMAP.md), and [CHANGELOG.md](CHANGELOG.md) for design decisions, planned work, and release history.
+NovaGUI 2.0 is feature-frozen on `development/v2`. The [Phase 6 record](PHASE6.md) covers the Windows 11 Pro LLVM-MinGW validation, 12/12 tests in each of Debug and Release, and demo and showcase smoke checks. MCP remains experimental and off by default. Keep changes local unless publication is authorized. Follow [AGENTS.md](AGENTS.md). Earlier phase records below are historical.
 
 | Checkpoint | Scope |
 | --- | --- |
@@ -14,6 +14,7 @@ Phase 5 is implemented locally on `development/v2`. See [PHASE5.md](PHASE5.md) f
 | `8954b96` | Phase 5 design, animation and platform adapters |
 | `0cc1f99` | Phase 5 widget kit, models and overlays |
 | `2b9a4f7` | Phase 5 charts, gallery, benchmarks and regression tests |
+| `b6f6f64` | Phase 6 implementation freeze including accessibility, MCP and semantic regression tests |
 
 ## Completed work
 
@@ -102,8 +103,8 @@ Local screenshot artifacts are under `build/unicode-release/`: `unicode-showcase
 - `init` installs GLFW input callbacks. Applications that replace the character or key callback should forward to `onChar` or `onKey` once. Those functions enqueue events. Use `replaceSelection` for synchronous programmatic edits. Supply explicit IDs for controls whose coordinates or labels change. Use `openConfirm(id, ...)` and `takeDialogResult(id)` for asynchronous dialogs.
 - Rendering is deferred until `endFrame`. Direct fixed-function operations such as `Color::apply()` require Legacy. Textures are context-owned and become invalid on shutdown.
 - Installed font coverage varies by machine. Wrapping uses practical break opportunities and grapheme fallback. Full UAX #14 line breaking, dictionary segmentation, exhaustive Unicode conformance, exact caret metrics inside typographic ligatures, and color emoji rendering remain open.
-- GLFW handles committed text. Windows IME preedit, candidate placement and live IME composition need platform-specific work. See the [IME investigation](ARCHITECTURE.md#windows-ime-investigation) before designing the adapter.
+- GLFW handles committed text. The optional Windows IMM32 adapter adds preedit and caret positioning. Real IME composition and candidate placement still need hands-on verification.
 
 ## Next objectives
 
-Review the Phase 5 validation record. Windows system themes and COM file choosers are platform-specific. The other platforms still need native adapters and execution. Phase 6 has not started.
+Start with the [Phase 7 release checklist](ROADMAP.md#phase-7--public-beta-preparation). Verify the SDK outside the build tree, including LLVM-MinGW runtime dependencies. Keep deferred feature work in the 2.1 backlog.

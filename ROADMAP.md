@@ -22,17 +22,38 @@ both backends. Native Linux and macOS verification remains open.
 UTF-8 editing, grapheme segmentation, mixed-direction layout and visual
 navigation share the existing font and renderer stack. Phase 3 adds state
 identities, focus traversal, capture, prioritized event routing, reliable
-dialog results, and the Unicode and Input Showcase. Windows IME preedit
-and candidate placement were investigated and remain future work.
+dialog results, and the Unicode and Input Showcase. Phase 6 added an opt-in Windows IME adapter.
 
 ## Phase 4 — Responsive layout
 
 The opt-in layout tree, stack and flex distribution, grids, mirrored placement, scroll and split controls, dock persistence, virtual rows, dashboard and benchmarks are implemented locally on Windows. See [Phase 4 validation](PHASE4.md).
 
-Open layout work includes variable-height virtualization, wrapping flex lines, grid spans and floating or multi-zone docks. Native Linux, macOS and MSVC validation remains open. Accessibility, expanded line breaking and native IME composition remain separate future work.
+See the 2.1 backlog for deferred layout and typography work.
 
 ## Phase 5 — Professional widgets and design system
 
 The opt-in design system, controls, navigation, virtualized views, charts, notifications, Windows choosers and gallery have local Windows builds. See [the report](PHASE5.md) for boundaries and evidence.
 
-For future planning, prioritize cross-platform validation, accessibility semantics, IME support and asynchronous model queries. Phase 6 has not started.
+## Phase 6 — Accessibility, automation and asynchronous queries
+
+[Phase 6](PHASE6.md) is frozen at local implementation checkpoint `b6f6f64`. Preserve the semantic tree, inspector, Windows UI Automation, IME adapter, async queries and experimental MCP tools. MCP stays disabled by default.
+
+## Phase 7 — Public beta preparation
+
+Keep 2.0 feature-frozen. Limit implementation changes to packaging, compatibility and stability fixes.
+
+- [ ] Package the C++20 SDK, headers, libraries, assets, dependency information and licenses. Build a separate consumer using `tinygui.h` and verify runtime dependencies without a developer PATH.
+- [ ] Repeat Debug and Release tests, Core and Legacy graphics checks, and demo and showcase launches. Check both the default build and the optional Windows MCP configuration.
+- [ ] Validate Windows with native MSVC and LLVM-MinGW, then Linux and macOS. Publish a support matrix with actual results and platform exclusions.
+- [ ] Check screen reader navigation and real IME composition on Windows. Document gaps, triage regressions and resolve release blockers.
+- [ ] Verify installation and quickstart instructions, API and migration notes, experimental flags, known issues and beta release notes. Review candidate artifacts before public distribution.
+
+## NovaGUI 2.1 backlog
+
+Deferred enhancements are outside the 2.0 beta scope.
+
+- Expand MCP client compatibility, large-response handling, concurrency testing and platform transports. Reassess experimental status after validation.
+- Extend semantic coverage and accessibility patterns, native accessibility and IME adapters, file choosers and system theme integration across platforms.
+- Improve provider-side queries, Unicode filtering, large selections and variable-height virtualization.
+- Evaluate wrapping flex layouts, grid spans, floating and multi-zone docks, advanced line breaking, ligature carets and color emoji.
+- Expand numeric and localized picker controls, chart series and sampling fidelity, and keyboard and visual coverage across widget combinations.

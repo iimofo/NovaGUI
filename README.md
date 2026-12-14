@@ -1,5 +1,7 @@
 # NovaGUI (TinyGUI)
 
+NovaGUI 2.0 is feature-frozen for beta preparation. See [Phase 6](PHASE6.md) for the inspector, Windows accessibility and input options, and asynchronous table queries. Local MCP tools are experimental and disabled by default.
+
 A powerful, easy-to-use C++ GUI library for building desktop applications with minimal code!
 
 ![image](ssc.png)
