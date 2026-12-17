@@ -2,7 +2,23 @@
 
 NovaGUI is an independent C++20 immediate-mode desktop GUI framework. It uses GLFW for windows and input, OpenGL for graphics and a compiled text stack for Unicode. The 2.0 feature set is frozen. This local candidate has no public download or registry release.
 
-![Widget Gallery on Windows](docs/phase5/gallery-controls.png)
+**Official website** ? [novagui.mustafahashim.com](https://novagui.mustafahashim.com)
+
+## What's new in NovaGUI 2.0
+
+- Build responsive layouts with themed controls, keyboard navigation and stable widget IDs.
+- Browse large datasets with virtualized tables, asynchronous filtering and charts.
+- Edit multilingual text with grapheme-aware navigation, bidirectional layout and Windows IME support.
+- Choose OpenGL 3.3 Core or Legacy rendering with shared clipping and text atlases.
+- Integrate the compiled CMake SDK while keeping the existing tinygui.h API.
+
+## Widget Gallery
+
+| Themed controls | Virtualized tables |
+| --- | --- |
+| ![Controls on Windows](docs/phase5/gallery-controls.png) | ![Table view](docs/phase5/gallery-table.png) |
+| **Charts** | **Right-to-left layout** |
+| ![Chart examples](docs/phase5/gallery-charts.png) | ![Right-to-left widgets](docs/phase5/gallery-rtl.png) |
 
 [Release status](PHASE7.md) · [Release notes](RELEASE_NOTES.md) · [SDK guide](site/install.md) · [Framework guide](site/guide.md) · [Migration from 1.0](site/migration.md) · [Changelog](CHANGELOG.md)
 
@@ -33,7 +49,20 @@ Windows x64 LLVM-MinGW is locally tested. Linux, macOS and native MSVC await ver
 
 ## Build the manual locally
 
-Install Node.js 24 or newer and Doxygen. From the repository root run `npm --prefix site ci --ignore-scripts` and `npm --prefix site run build`. The output at `site/.vitepress/dist` contains the guide and generated API reference under the configured `/NovaGUI/` base. No deployment step is enabled.
+Install Node.js 24 or newer and Doxygen. From the repository root run `npm --prefix site ci --ignore-scripts` and `npm --prefix site run build`. The output at `site/.vitepress/dist` contains the guide and generated API reference for [NovaGUI documentation](https://novagui.mustafahashim.com/) at the domain root. The build checks local links and assets, including Doxygen under `/api/`. SDKs belong on [GitHub Releases](https://github.com/iimofo/NovaGUI/releases).
+
+### Deploy the documentation
+
+After building, run these commands from the repository root. Sign in to the Cloudflare account with the active `mustafahashim.com` zone. Check that the exact docs hostname is free before deploying. Leave the apex, www and personal website configuration unchanged.
+
+```sh
+cd site
+npx wrangler@4 login
+npx wrangler@4 deploy --dry-run
+npx wrangler@4 deploy
+```
+
+Only the last command publishes. The local `wrangler.toml` configures the `novagui-docs` Worker to serve only `.vitepress/dist`. Cloudflare provisions DNS and TLS for the configured custom domain. Verify `novagui.mustafahashim.com` under Workers & Pages ? novagui-docs ? Settings ? Domains & Routes.
 
 ## Widget Gallery
 

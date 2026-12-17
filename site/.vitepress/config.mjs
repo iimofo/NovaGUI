@@ -8,7 +8,8 @@ const pages = [
 ].map(([text,path])=>({text,link:'/'+path}))
 export default defineConfig({
   title:'NovaGUI', description:'Independent C++20 immediate-mode GUI framework',
-  base:'/NovaGUI/', appearance:true,
+  base:'/', cleanUrls:true, appearance:true,
+  sitemap:{hostname:'https://novagui.mustafahashim.com/'},
   themeConfig:{
     logo:'/mark.svg',
     nav:[pages[0],pages[2],pages[6],pages[11]],
