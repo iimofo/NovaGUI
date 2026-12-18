@@ -21,7 +21,8 @@ function Write-Inventory($folder,$name,$path) {
         $item = @{type='library';name=$lib;version=$ver;'bom-ref'=$lib
                   licenses=@(@{license=@{name=$terms}})}
         if ($hash) {
-            if (!$pins.Contains($hash) -or !$pins.Contains($ver)) { throw "Check pin for $lib" }
+            $tag = if ($lib -eq 'FreeType') { 'VER-' + $ver.Replace('.', '-') } else { $ver }
+            if (!$pins.Contains($hash) -or !$pins.Contains($tag)) { throw "Check pin for $lib" }
             $item.hashes=@(@{alg='SHA-256';content=$hash})
         }
         if ($lib -eq 'SheenBidi') {
