@@ -150,6 +150,13 @@ void InputRouter::begin(bool modal, bool menu) {
     syntheticConsumed = false;
     popupSeen = false;
     for (auto& event : frame) {
+        // Only deliberate input changes focus styling. Hover and modifier keys leave it intact.
+        if (event.kind == EventKind::Press || event.kind == EventKind::Context)
+            pointerFocus = true;
+        else if (event.kind == EventKind::Key && event.value >= GLFW_KEY_SPACE &&
+                 (event.value < GLFW_KEY_LEFT_SHIFT || event.value > GLFW_KEY_RIGHT_SUPER))
+            pointerFocus = false;
+
         if (event.kind == EventKind::Release) {
             capture = 0;
             event.consumed = true;

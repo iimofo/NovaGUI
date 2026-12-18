@@ -8,6 +8,10 @@ inline WidgetId focusedWidget() { return ctx.inputRouter.focus; }
 inline void focusWidget(WidgetId id) { ctx.inputRouter.focus = id; }
 
 namespace detail {
+inline bool showFocus(WidgetId id) {
+    return focusedWidget() == id && !ctx.inputRouter.pointerFocus;
+}
+
 struct InputScope {
     InputLayer previous;
     explicit InputScope(InputLayer layer) : previous(ctx.inputRouter.layer) { ctx.inputRouter.layer = layer; }
@@ -65,6 +69,7 @@ inline bool takePress(WidgetId id, Rect rect, InputEvent* result = nullptr, bool
     // Retain direct pointer injection for existing applications and graphics tests.
     if (router.frame.empty() && ctx.mousePressed && !router.syntheticConsumed && hit(clipped, ctx.mouseX, ctx.mouseY)) {
         router.syntheticConsumed = true;
+        router.pointerFocus = true;
         if (id) router.focus = id;
         if (id && capture) router.capture = id;
         if (result) *result = {EventKind::Press, 0, 0, ctx.mouseX, ctx.mouseY, glfwGetTime()};

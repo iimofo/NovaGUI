@@ -1,6 +1,6 @@
 param([string]$Bridge='build/mcp', [string]$Output='build/release')
 $ErrorActionPreference='Stop'
-$version='2.0.0-beta.1'
+$version='2.0.0-beta.2'
 $base="NovaGUI-$version"
 $commit=git rev-parse HEAD
 if ($LASTEXITCODE -or (git status --porcelain)) { throw 'Commit the candidate first' }

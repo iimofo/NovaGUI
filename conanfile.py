@@ -4,7 +4,7 @@ from conan.tools.cmake import CMake, CMakeToolchain, cmake_layout
 
 class NovaGui(ConanFile):
     name = "novagui"
-    version = "2.0.0-beta.1"
+    version = "2.0.0-beta.2"
     license = "MIT"
     package_type = "static-library"
     settings = "os", "compiler", "build_type", "arch"

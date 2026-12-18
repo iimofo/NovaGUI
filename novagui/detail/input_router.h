@@ -33,6 +33,7 @@ struct InputRouter {
     std::vector<FocusEntry> previous, current;
     std::unordered_set<WidgetId> submitted;
     std::vector<InputEvent> pending, frame;
+    bool pointerFocus = false;
     bool syntheticConsumed = false;
     bool popupSeen = false;
 

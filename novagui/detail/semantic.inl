@@ -31,6 +31,7 @@ inline Node *expose(Id id, Rect r, std::string_view role, std::string_view name,
     auto *node = s.frame->add(std::move(n));
     if (node && s.request.id == id && s.request.action == Focus && !s.request.consumed &&
         node->allowed(Focus)) {
+        router.pointerFocus = false;
         router.focus = node->owner;
         node->focused = true;
         s.request.consumed = true;

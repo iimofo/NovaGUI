@@ -69,6 +69,7 @@ Theme preset(Scheme s) {
         t.error = hex(0xff9393);
         t.border = 2;
         t.elevation = 0;
+        t.highContrast = true;
         t.reducedMotion = true;
     } else if (s == Scheme::Dark) {
         t.canvas = hex(0x11151c);
@@ -99,7 +100,8 @@ Theme preset(Scheme s) {
 std::string exportTheme(Theme t) {
     std::ostringstream out;
     out.imbue(std::locale::classic());
-    out << std::setprecision(9) << "{\n  \"reducedMotion\": " << int(t.reducedMotion);
+    out << std::setprecision(9) << "{\n  \"reducedMotion\": " << int(t.reducedMotion)
+        << ",\n  \"highContrast\": " << int(t.highContrast);
     for (auto &[key, value] : properties(t))
         out << ",\n  \"" << key << "\": " << *value;
     return out.str() + "\n}\n";
@@ -108,6 +110,8 @@ std::string exportTheme(Theme t) {
 bool importTheme(std::string_view s, Theme &theme) {
     Theme t = theme;
     auto fields = properties(t);
+    float contrast = t.highContrast;
+    fields["highContrast"] = &contrast;
     float reduced = t.reducedMotion;
     fields["reducedMotion"] = &reduced;
     std::set<std::string> seen;
@@ -149,8 +153,9 @@ bool importTheme(std::string_view s, Theme &theme) {
     if (!take('}'))
         return false;
     ws();
-    if (!s.empty() || (reduced != 0 && reduced != 1) || t.body < 1 || t.title < 1 || t.caption < 1)
+    if ((contrast != 0 && contrast != 1) || !s.empty() || (reduced != 0 && reduced != 1) || t.body < 1 || t.title < 1 || t.caption < 1)
         return false;
+    t.highContrast = contrast != 0;
     t.reducedMotion = reduced != 0;
     theme = t;
     return true;

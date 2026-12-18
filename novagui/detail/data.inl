@@ -56,7 +56,7 @@ bool table(WidgetId id, Rect r, const Model &m, Table &t, std::string_view query
                     t.widths[i] = std::clamp(f, limit, total - limit);
                     t.widths[i + 1] = total - t.widths[i];
                 }
-                fill(inset(grip, 2), h.hover || h.focused ? theme.accent : theme.line);
+                fill(inset(grip, 2), h.hover || showFocus(h.focused) ? theme.accent : theme.line);
             }
             start += w;
         }
@@ -138,7 +138,7 @@ bool table(WidgetId id, Rect r, const Model &m, Table &t, std::string_view query
         bool selected = t.selection.contains(row);
         if (selected || detail::widgetHovered(id, line))
             fill(line, mix(theme.surface, theme.accent, selected ? .2f : .08f), 3);
-        if (h.focused && j == t.cursor)
+        if (showFocus(h.focused) && j == t.cursor)
             outline(line, theme.accent);
         float x = 0;
         for (int c = 0; c < n; ++c) {

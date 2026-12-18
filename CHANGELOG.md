@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.0.0-beta.2
+
+- Mouse clicks now keep focus without leaving a ring in light and dark themes. Keyboard navigation restores the ring. Editable fields and high-contrast controls retain visible focus.
+
 ## 2.0.0-beta.1 — local candidate
 
 - Fixed Windows SDK macro conflicts with Theme::small() and supported asynchronous cancellation and theme parsing on older Apple libc++.

@@ -22,7 +22,7 @@ bool button(WidgetId id, Rect r, std::string_view label, Variant variant = Varia
         title = slice(r, 30, r.width - 36);
     }
     text(title, label, fg, theme.normal(), true);
-    if (h.focused && primary)
+    if (showFocus(h.focused) && primary)
         outline(inset(r, 3), fg, 2);
     else
         ring(r, h, s);

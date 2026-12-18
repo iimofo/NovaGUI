@@ -160,8 +160,11 @@ struct Kit {
         return {clicked || detail::activationKey(id), hover, router.capture == id && ctx.mouseDown,
                 router.focus == id && router.permitted(router.layer, id), animate(id, hover)};
     }
+    bool showFocus(bool focused) const {
+        return focused && (theme.highContrast || !ctx.inputRouter.pointerFocus);
+    }
     void ring(Rect r, Hit hit, State s = {}) const {
-        if (hit.focused || s.error)
+        if (showFocus(hit.focused) || s.error)
             outline(inset(r, 1), s.error ? theme.error : theme.accent, std::max(2.f, theme.border));
     }
     static std::string_view iconName(Icon glyph){

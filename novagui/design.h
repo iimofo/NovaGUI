@@ -15,7 +15,7 @@ struct Theme {
     Color canvas, surface, control, ink, muted, line, accent, onAccent, error, success, shadow;
     float spacing = 10, padding = 14, radius = 7, border = 1, opacity = 1, elevation = 3, duration = .16f;
     float body = 14, caption = 12, title = 24;
-    bool reducedMotion = false;
+    bool reducedMotion = false, highContrast = false;
     FontStyle normal() const { return {body}; }
     FontStyle small() const { return {caption}; }
     FontStyle heading() const { return {title, FontWeight::Semibold}; }
