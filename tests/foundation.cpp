@@ -142,8 +142,15 @@ int main(int argc, char** argv) {
     router.registerFocus(a, first);
     router.registerFocus(b, second);
     router.finish(false);
+    router.pending.push_back({detail::EventKind::Press, 0, 0, 25, 5});
+    router.begin(false, false);
+    check(router.focus == b && router.pointerFocus, "click retains focus without a keyboard ring");
+    router.registerFocus(a, first);
+    router.registerFocus(b, second);
+    router.finish(false);
     router.pending.push_back({detail::EventKind::Key, GLFW_KEY_TAB});
     router.begin(false, false);
+    check(!router.pointerFocus, "Tab restores keyboard focus styling");
     check(router.focus == a && router.frame[0].consumed, "Tab enters focus order");
     router.registerFocus(a, first);
     router.registerFocus(b, second);

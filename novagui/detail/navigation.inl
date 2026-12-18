@@ -114,7 +114,7 @@ int contextMenu(WidgetId id, Rect r, Names actions, MenuState &m, State s = {}) 
                 router.openPopup(id);
                 e.consumed = true;
             }
-        if (focusedWidget() == id)
+        if (showFocus(focusedWidget() == id))
             outline(r, theme.accent);
     }
     return menu(id, {m.anchor.x, m.anchor.y, 0, 0}, actions, m, s);

@@ -63,7 +63,9 @@ void logic() {
     }
     auto dark = preset(Scheme::Dark), light = preset(Scheme::Light);
     CHECK(light.canvas.r > dark.canvas.r);
-    CHECK(preset(Scheme::HighContrast).border >= 2);
+    auto contrast = preset(Scheme::HighContrast);
+    CHECK(contrast.border >= 2 && contrast.highContrast);
+    CHECK(importTheme(exportTheme(contrast), light) && light.highContrast);
     auto original = exportTheme(dark);
     CHECK(importTheme(original, light) && exportTheme(light) == original);
     CHECK(!importTheme(R"({"radius":4,"opacity":2})", light) && exportTheme(light) == original);
@@ -122,6 +124,33 @@ void key(int k, int mods = 0) {
 }
 void press(float x, float y, int mods = 0) {
     ctx.inputRouter.pending.push_back({detail::EventKind::Press, 0, mods, x, y});
+}
+void focusRings() {
+    Kit ui;
+    for (auto scheme : {Scheme::Light, Scheme::Dark, Scheme::HighContrast}) {
+        ui.theme = preset(scheme);
+        for (auto variant : {Variant::Standard, Variant::Primary}) {
+            auto draw = [&] {
+                beginFrame();
+                ui.button(110, {20, 20, 160, 38}, "Focus", variant);
+                frame();
+                return rendererStats().vertices;
+            };
+            focusWidget(0);
+            draw(); // Warm the font cache and register the tab stop.
+            auto plain = draw();
+            press(30, 30);
+            auto clicked = draw();
+            CHECK(focusedWidget() == 110);
+            CHECK(draw() == clicked);
+            CHECK(scheme == Scheme::HighContrast ? clicked > plain : clicked == plain);
+            key(GLFW_KEY_TAB);
+            CHECK(draw() > plain && focusedWidget() == 110);
+            press(30, 30);
+            CHECK(draw() == clicked);
+        }
+    }
+    focusWidget(0);
 }
 void interaction() {
     Kit ui;
@@ -303,6 +332,7 @@ int main(int argc, char **argv) {
         return 77;
     auto backend = std::string_view(argv[1]) == "--legacy" ? RendererBackend::Legacy : RendererBackend::Core;
     CHECK(tinygui::init(800, 600, "Widget regression", backend));
+    focusRings();
     interaction();
     sem::session.enabled = true;
     Kit kit;

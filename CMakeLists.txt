@@ -1,6 +1,6 @@
 cmake_minimum_required(VERSION 3.24)
 project(NovaGUI VERSION 2.0.0 LANGUAGES C CXX)
-set(NOVAGUI_VERSION "${PROJECT_VERSION}-beta.1")
+set(NOVAGUI_VERSION "${PROJECT_VERSION}-beta.2")
 include(GNUInstallDirs)
 option(NOVAGUI_INSTALL "Install the SDK" ${PROJECT_IS_TOP_LEVEL})
 option(NOVAGUI_BUILD_SHARED "Build Unix shared library with system shared GLFW" OFF)

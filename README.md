@@ -1,6 +1,6 @@
 # NovaGUI
 
-[![Beta](https://img.shields.io/badge/release-2.0.0--beta.1-4659c5)](https://github.com/iimofo/NovaGUI/releases/tag/v2.0.0-beta.1)
+[![Beta](https://img.shields.io/badge/release-2.0.0--beta.2-4659c5)](https://github.com/iimofo/NovaGUI/releases/tag/v2.0.0-beta.2)
 ![C++20](https://img.shields.io/badge/C%2B%2B-20-00599c)
 [![SDK builds](https://github.com/iimofo/NovaGUI/actions/workflows/build.yml/badge.svg?branch=main)](https://github.com/iimofo/NovaGUI/actions/workflows/build.yml)
 [![License](https://img.shields.io/badge/license-MIT-17835b)](LICENSE)
@@ -24,7 +24,7 @@ NovaGUI is an immediate-mode desktop GUI framework for C++20. Draw controls each
 
 ## Install the SDK
 
-Download the [Windows x64 SDK](https://novagui.mustafahashim.com/download) for your build configuration. The **unsigned** binaries target LLVM-MinGW 20251021 UCRT. Compare the ZIP's SHA-256 hash with [SHA256SUMS](https://github.com/iimofo/NovaGUI/releases/download/v2.0.0-beta.1/SHA256SUMS) before extracting. Keep Debug and Release in separate directories.
+Download the [Windows x64 SDK](https://novagui.mustafahashim.com/download) for your build configuration. The **unsigned** binaries target LLVM-MinGW 20251021 UCRT. Compare the ZIP's SHA-256 hash with [SHA256SUMS](https://github.com/iimofo/NovaGUI/releases/download/v2.0.0-beta.2/SHA256SUMS) before extracting. Keep Debug and Release in separate directories.
 
 For MSVC, Linux or macOS, [build from source](CONTRIBUTING.md#build-and-test). To try the gallery without a compiler, extract the applications ZIP and run `bin/novagui_widget_gallery.exe`.
 

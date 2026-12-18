@@ -103,7 +103,7 @@ inline int dropdownMenu(float x, float y, MenuItem* items, int itemCount) {
             const Rect row{x, itemY, menuW, itemH};
             sem::expose(id,row,"menuitem",items[i].text,sem::Focus|sem::Invoke,!items[i].enabled);
             if (items[i].enabled) detail::registerWidget(id, row);
-            bool hovered = detail::widgetHovered(id, row) || focusedWidget() == id;
+            bool hovered = detail::widgetHovered(id, row) || detail::showFocus(id);
             
             // Draw item background if hovered
             if (hovered && items[i].enabled) {

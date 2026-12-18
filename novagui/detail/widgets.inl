@@ -19,7 +19,7 @@ inline bool button(float x, float y, float w, float h, const char* text, WidgetI
     drawRect(x, y, w, h, buttonColor);
 
     alignedLabel(x, y, w, h, text, BUTTON_FONT);
-    if (focusedWidget() == id) drawRectOutline(x, y, w, h, COLOR_CYAN);
+    if (detail::showFocus(id)) drawRectOutline(x, y, w, h, COLOR_CYAN);
 
     return detail::takePress(id, bounds) || detail::activationKey(id) || sem::take(id,sem::Invoke);
 }
@@ -71,7 +71,7 @@ inline bool verticalTab(float x, float y, float w, float h, const char* text, bo
     // Draw separator line at bottom
     drawLine(x + 5, y + h, x + w - 5, y + h, THEME_TEXT_DIM, 0.5f);
     
-    if (focusedWidget() == id) drawRectOutline(x, y, w, h, COLOR_CYAN);
+    if (detail::showFocus(id)) drawRectOutline(x, y, w, h, COLOR_CYAN);
     return detail::takePress(id, bounds) || detail::activationKey(id) || sem::take(id,sem::Invoke);
 }
 
@@ -138,7 +138,7 @@ inline bool checkbox(float x, float y, float size, const char* text, bool& check
         alignedLabel(x + size + 8, y, 0, size, text, BODY_FONT, THEME_TEXT, TextAlign::Left);
     }
     
-    if (focusedWidget() == id) drawRectOutline(x, y, size, size, COLOR_CYAN);
+    if (detail::showFocus(id)) drawRectOutline(x, y, size, size, COLOR_CYAN);
     return activated;
 }
 
@@ -187,7 +187,7 @@ inline bool slider(float x, float y, float w, float h, float& value, float minVa
                               (hovered ? THEME_BUTTON_HOVER : THEME_BUTTON);
     drawRect(handleX - handleW * 0.5f, y, handleW, handleH, handleColor);
     
-    if (focusedWidget() == id) drawRectOutline(x, y, w, h, COLOR_CYAN);
+    if (detail::showFocus(id)) drawRectOutline(x, y, w, h, COLOR_CYAN);
     return dragging || value != original;
 }
 
@@ -266,7 +266,7 @@ inline int listBox(float x, float y, float w, float h, const char** items, int i
     }
     
     popClip();
-    if (focusedWidget() == id) drawRectOutline(x, y, w, h, COLOR_CYAN);
+    if (detail::showFocus(id)) drawRectOutline(x, y, w, h, COLOR_CYAN);
     return clickedItem;
 }
 
@@ -291,7 +291,7 @@ inline int dropdown(float x, float y, float w, float h, const char** items, int 
 
     const auto hovered = detail::widgetHovered(id, bounds);
     drawRect(x, y, w, h, hovered ? THEME_BUTTON_HOVER : THEME_INPUT);
-    drawRectOutline(x, y, w, h, focusedWidget() == id ? COLOR_CYAN : THEME_TEXT);
+    drawRectOutline(x, y, w, h, detail::showFocus(id) ? COLOR_CYAN : THEME_TEXT);
     const bool hasItem = selectedIndex >= 0 && selectedIndex < itemCount;
     alignedLabel(x + 8, y, w - 28, h, hasItem ? items[selectedIndex] : "Select...",
         BODY_FONT, hasItem ? THEME_TEXT : THEME_TEXT_DIM, TextAlign::Left);
@@ -389,7 +389,7 @@ inline int tabBar(float x, float y, float w, float h, const char** tabNames, int
         
         alignedLabel(tabX, y, tabWidth, h, tabNames[i], BUTTON_FONT);
         
-        if (focusedWidget() == id) drawRectOutline(tabX, y, tabWidth, h, COLOR_CYAN);
+        if (detail::showFocus(id)) drawRectOutline(tabX, y, tabWidth, h, COLOR_CYAN);
         if (detail::takePress(id, bounds) || detail::activationKey(id) || sem::take(id,sem::Invoke)) {
             activeTab = i;
             clickedTab = i;

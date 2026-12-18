@@ -1,6 +1,10 @@
-# NovaGUI 2.0.0-beta.1 release notes
+# NovaGUI 2.0.0-beta.2 release notes
 
 Beta for evaluation. See the [official guide](https://novagui.mustafahashim.com/) for installation and migration.
+
+## Changes since beta.1
+
+Mouse clicks keep keyboard focus without leaving a ring in light and dark themes. Keyboard navigation restores the ring. Editable fields and high-contrast controls keep visible focus.
 
 ## Changes since 1.0
 
@@ -15,7 +19,9 @@ Beta for evaluation. See the [official guide](https://novagui.mustafahashim.com/
 
 Recompile consumers. The library is no longer header-only. Use C++20, dynamic UTF-8 strings and byte offsets. Complete the frame, read asynchronous results and shut down on the owning thread. Keep one ABI and configuration per prefix. Do not mix MSVC and LLVM-MinGW objects. Internal stb functions are no longer transitively available. See the migration guide in the source tree under site/migration.md.
 
-All 15 jobs in the [SDK matrix](https://github.com/iimofo/NovaGUI/actions/runs/50245190970) passed at `8991144`. Windows Server 2022 used Mesa and ran 10 MSVC and 11 LLVM-MinGW tests per configuration. Native dialogs ran on a local Windows desktop only. Ubuntu 24.04 ran nine tests each with GCC and Clang under Xvfb per configuration, plus five sanitizer tests in Debug. macOS ARM64, Intel and ARM64 shared builds passed the headless and SDK consumer checks. Each macOS job skipped four Core and Legacy graphics and widget tests because GLFW could not obtain an accelerated OpenGL pixel format. Native macOS rendering remains unverified. Shared binaries are outside this distribution. There is no ABI guarantee for the prerelease. The SDK requires an OpenGL-capable desktop. System font coverage varies. Use trusted fonts, images and local MCP clients. See PHASE6.md and PHASE7.md for the validation scope and outstanding risks.
+All 12 CTest cases passed for the beta.2 focus fix on Windows with LLVM-MinGW, including Core and Legacy graphics and accessibility checks.
+
+For beta.1, all 15 jobs in the [SDK matrix](https://github.com/iimofo/NovaGUI/actions/runs/50245190970) passed at `8991144`. Windows Server 2022 used Mesa and ran 10 MSVC and 11 LLVM-MinGW tests per configuration. Native dialogs ran on a local Windows desktop only. Ubuntu 24.04 ran nine tests each with GCC and Clang under Xvfb per configuration, plus five sanitizer tests in Debug. macOS ARM64, Intel and ARM64 shared builds passed the headless and SDK consumer checks. Each macOS job skipped four Core and Legacy graphics and widget tests because GLFW could not obtain an accelerated OpenGL pixel format. Native macOS rendering remains unverified. Shared binaries are outside this distribution. There is no ABI guarantee for the prerelease. The SDK requires an OpenGL-capable desktop. System font coverage varies. Use trusted fonts, images and local MCP clients. See PHASE6.md and PHASE7.md for the validation scope and outstanding risks.
 
 ## Downloads
 
