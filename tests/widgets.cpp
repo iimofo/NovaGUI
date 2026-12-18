@@ -1,4 +1,5 @@
 #include "tinygui.h"
+#include "desktop.h"
 #include <cstdlib>
 #include <thread>
 #include <atomic>
@@ -298,6 +299,8 @@ int main(int argc, char **argv) {
     logic();
     if (argc == 1)
         return 0;
+    if (!desktopAvailable())
+        return 77;
     auto backend = std::string_view(argv[1]) == "--legacy" ? RendererBackend::Legacy : RendererBackend::Core;
     CHECK(tinygui::init(800, 600, "Widget regression", backend));
     interaction();

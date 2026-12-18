@@ -57,7 +57,11 @@ jobs:
           if [[ "$RUNNER_OS" == Linux ]]; then
             display=(xvfb-run -a -s "-screen 0 1920x1080x24")
           fi
-          "${display[@]}" ctest --test-dir build/ci -C "$CFG" -L desktop -LE interactive --no-tests=error --output-on-failure --output-junit desktop.xml
+          "${display[@]}" ctest --test-dir build/ci -C "$CFG" -L desktop -LE interactive --no-tests=error --output-on-failure --output-junit desktop.xml | tee desktop.log
+          if grep -q 'Skipped' desktop.log; then
+            echo "::warning::Desktop tests skipped. See job summary and LastTest.log."
+            grep 'Skipped' desktop.log >> "$GITHUB_STEP_SUMMARY"
+          fi
       - name: Install and consume
         if: always()
         shell: bash

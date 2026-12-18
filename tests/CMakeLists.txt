@@ -14,7 +14,7 @@ if(NOVAGUI_TEST_GRAPHICS)
     add_test(NAME novagui.graphics_core COMMAND novagui_graphics_smoke --core)
     add_test(NAME novagui.graphics_legacy COMMAND novagui_graphics_smoke --legacy)
     set_tests_properties(novagui.graphics_core novagui.graphics_legacy PROPERTIES
-        LABELS desktop TIMEOUT 20 WORKING_DIRECTORY "${PROJECT_SOURCE_DIR}")
+        LABELS desktop SKIP_RETURN_CODE 77 TIMEOUT 20 WORKING_DIRECTORY "${PROJECT_SOURCE_DIR}")
 endif()
 
 add_executable(novagui_layout_test layout.cpp)
@@ -30,7 +30,7 @@ if(NOVAGUI_TEST_GRAPHICS)
     foreach(backend core legacy)
         add_test(NAME novagui.widgets_${backend} COMMAND novagui_widget_test --${backend})
         set_tests_properties(novagui.widgets_${backend} PROPERTIES
-            LABELS desktop TIMEOUT 30 WORKING_DIRECTORY "${PROJECT_SOURCE_DIR}")
+            LABELS desktop SKIP_RETURN_CODE 77 TIMEOUT 30 WORKING_DIRECTORY "${PROJECT_SOURCE_DIR}")
     endforeach()
 endif()
 

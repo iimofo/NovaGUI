@@ -1,4 +1,5 @@
 #include "tinygui.h"
+#include "desktop.h"
 
 #ifdef _WIN32
 #define GLFW_EXPOSE_NATIVE_WIN32
@@ -24,6 +25,7 @@ void press(float x, float y) {
 
 int main(int argc, char** argv) {
     using namespace tinygui;
+    if (!desktopAvailable()) return 77;
     const auto backend = argc > 1 && std::string_view(argv[1]) == "--legacy"
         ? RendererBackend::Legacy : RendererBackend::Core;
     if (!check(init(800, 600, "NovaGUI graphics smoke test", backend), "Window creation failed")) return 1;
