@@ -1,0 +1,30 @@
+startup_ms 294.093 graphics 4.6.0 NVIDIA 617.42
+working set before datasets 78602240
+gallery CPU_ms 1.57664 GPU_ms 0.177673 draws 69 frame_ms 1.841 fps 543.183
+rows 10000 dataset_ms 0.3124 working_set 90955776 visible 17 CPU_ms 1.00453 GPU_ms 0.0529237 draws 93 frame_ms 1.20766 fps 828.049 filter_ms 0.9789 matched 1666
+rows 100000 dataset_ms 3.4178 working_set 93372416 visible 17 CPU_ms 0.991847 GPU_ms 0.0430507 draws 93 frame_ms 1.18312 fps 845.225 filter_ms 9.3598 matched 16666
+rows 1000000 dataset_ms 34.1234 working_set 114466816 visible 17 CPU_ms 1.00767 GPU_ms 0.0546133 draws 93 frame_ms 1.21511 fps 822.974 filter_ms 94.2092 matched 166666
+startup_ms 330.2 graphics 4.6.0 NVIDIA 617.42
+working set before datasets 78557184
+gallery CPU_ms 1.59814 GPU_ms 0.178449 draws 69 frame_ms 1.86774 fps 535.408
+rows 10000 dataset_ms 0.3123 working_set 90382336 visible 17 CPU_ms 1.03426 GPU_ms 0.0494933 draws 93 frame_ms 1.23338 fps 810.781 filter_ms 0.9426 matched 1666
+rows 100000 dataset_ms 3.4555 working_set 92798976 visible 17 CPU_ms 1.0285 GPU_ms 0.0448341 draws 93 frame_ms 1.2259 fps 815.725 filter_ms 9.6935 matched 16666
+rows 1000000 dataset_ms 34.6773 working_set 114536448 visible 17 CPU_ms 1.02898 GPU_ms 0.0530261 draws 93 frame_ms 1.22675 fps 815.163 filter_ms 95.1255 matched 166666
+startup_ms 288.227 graphics 4.6.0 NVIDIA 617.42
+working set before datasets 79028224
+gallery CPU_ms 1.61444 GPU_ms 0.179302 draws 69 frame_ms 1.8977 fps 526.954
+rows 10000 dataset_ms 0.2926 working_set 90918912 visible 17 CPU_ms 0.98153 GPU_ms 0.0544427 draws 93 frame_ms 1.1735 fps 852.149 filter_ms 0.9329 matched 1666
+rows 100000 dataset_ms 3.2003 working_set 93335552 visible 17 CPU_ms 0.973813 GPU_ms 0.0416512 draws 93 frame_ms 1.16281 fps 859.984 filter_ms 9.3467 matched 16666
+rows 1000000 dataset_ms 31.6969 working_set 114937856 visible 17 CPU_ms 0.980624 GPU_ms 0.0441344 draws 93 frame_ms 1.17526 fps 850.875 filter_ms 93.1661 matched 166666
+startup_ms 292.959 graphics 4.6.0 NVIDIA 617.42
+working set before datasets 79069184
+gallery CPU_ms 1.55796 GPU_ms 0.18281 draws 69 frame_ms 1.83145 fps 546.015
+rows 10000 dataset_ms 0.2921 working_set 90955776 visible 17 CPU_ms 0.980573 GPU_ms 0.0456277 draws 93 frame_ms 1.17743 fps 849.304 filter_ms 0.9432 matched 1666
+rows 100000 dataset_ms 3.2068 working_set 93372416 visible 17 CPU_ms 0.991576 GPU_ms 0.0449195 draws 93 frame_ms 1.18688 fps 842.542 filter_ms 9.5389 matched 16666
+rows 1000000 dataset_ms 32.5903 working_set 114384896 visible 17 CPU_ms 0.97313 GPU_ms 0.0496896 draws 93 frame_ms 1.16888 fps 855.52 filter_ms 93.9421 matched 166666
+startup_ms 298.335 graphics 4.6.0 NVIDIA 617.42
+working set before datasets 79060992
+gallery CPU_ms 1.51548 GPU_ms 0.17897 draws 69 frame_ms 1.78123 fps 561.41
+rows 10000 dataset_ms 0.3121 working_set 90951680 visible 17 CPU_ms 0.980622 GPU_ms 0.0535808 draws 93 frame_ms 1.17519 fps 850.926 filter_ms 0.9387 matched 1666
+rows 100000 dataset_ms 3.4855 working_set 93368320 visible 17 CPU_ms 1.00084 GPU_ms 0.0445525 draws 93 frame_ms 1.19421 fps 837.372 filter_ms 9.5128 matched 16666
+rows 1000000 dataset_ms 33.7277 working_set 114450432 visible 17 CPU_ms 0.985403 GPU_ms 0.0507136 draws 93 frame_ms 1.16896 fps 855.463 filter_ms 93.7311 matched 166666

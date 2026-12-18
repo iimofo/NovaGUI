@@ -1,0 +1,6 @@
+startup_ms 227.269 graphics 3.3.0 NVIDIA 617.42
+working set before datasets 77713408
+gallery CPU_ms 0.803564 GPU_ms 0.171588 draws 69 frame_ms 1.44064 fps 694.136
+rows 10000 dataset_ms 0.2777 working_set 84996096 visible 17 CPU_ms 0.690554 GPU_ms 0.107878 draws 93 frame_ms 1.10012 fps 908.992 filter_ms 0.9579 matched 1666
+rows 100000 dataset_ms 3.0892 working_set 87584768 visible 17 CPU_ms 0.69013 GPU_ms 0.101043 draws 93 frame_ms 1.09114 fps 916.473 filter_ms 9.5936 matched 16666
+rows 1000000 dataset_ms 30.6159 working_set 108744704 visible 17 CPU_ms 0.689662 GPU_ms 0.0932437 draws 93 frame_ms 1.08238 fps 923.889 filter_ms 97.2344 matched 166666

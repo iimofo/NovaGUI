@@ -1,0 +1,87 @@
+name: SDK matrix
+on: [push, pull_request, workflow_dispatch]
+permissions:
+  contents: read
+jobs:
+  verify:
+    strategy:
+      fail-fast: false
+      matrix:
+        config: [Debug, Release]
+        platform: [msvc, mingw, gcc, clang, apple-arm, apple-intel, apple-shared]
+        include:
+          - {platform: msvc, os: windows-2022, flags: '-A x64'}
+          - {platform: mingw, os: windows-2022, flags: '-G Ninja -DCMAKE_C_COMPILER=clang -DCMAKE_CXX_COMPILER=clang++ -DNOVAGUI_STATIC_RUNTIME=ON -DNOVAGUI_BUILD_MCP=ON'}
+          - {platform: gcc, os: ubuntu-24.04, flags: '-DCMAKE_C_COMPILER=gcc -DCMAKE_CXX_COMPILER=g++'}
+          - {platform: clang, os: ubuntu-24.04, flags: '-DCMAKE_C_COMPILER=clang -DCMAKE_CXX_COMPILER=clang++'}
+          - {platform: apple-arm, os: macos-15}
+          - {platform: apple-intel, os: macos-15-intel}
+          - {platform: apple-shared, os: macos-15, flags: '-DNOVAGUI_USE_SYSTEM_GLFW=ON -DNOVAGUI_BUILD_SHARED=ON'}
+    runs-on: ${{ matrix.os }}
+    env:
+      CFG: ${{ matrix.config }}
+    steps:
+      - uses: actions/checkout@v4
+      - if: runner.os == 'Linux'
+        run: sudo apt-get update && sudo apt-get install -y libgl1-mesa-dev xorg-dev xvfb xauth fonts-dejavu-core
+      - if: matrix.platform == 'mingw'
+        shell: pwsh
+        run: ./tools/llvm.ps1
+      - if: matrix.platform == 'apple-shared'
+        run: brew install glfw
+      - name: Configure and build
+        shell: bash
+        run: |
+          cmake -S . -B build/ci ${{ matrix.flags }} -DCMAKE_BUILD_TYPE=$CFG -DBUILD_TESTING=ON -DNOVAGUI_TEST_GRAPHICS=ON
+          cmake --build build/ci --config $CFG --parallel 3
+      - name: Headless tests
+        shell: bash
+        run: ctest --test-dir build/ci -C "$CFG" -LE desktop --no-tests=error --output-on-failure --output-junit headless.xml
+      - name: Install app-local Mesa llvmpipe for Windows tests
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          Invoke-WebRequest https://github.com/pal1000/mesa-dist-win/releases/download/26.3.1/mesa3d-26.3.1-release-msvc.7z -OutFile mesa.7z
+          if ((Get-FileHash mesa.7z).Hash -ne '64e84cf13d67dd354640bf443ed0445e6a83afd06a5729f0750b3744d633b3f1') { throw 'Mesa checksum mismatch' }
+          7z x mesa.7z x64/opengl32.dll x64/libgallium_wgl.dll
+          if ($LASTEXITCODE) { throw 'Mesa extraction failed' }
+          Get-ChildItem build/ci -Recurse -Include novagui_graphics_smoke.exe,novagui_widget_gallery.exe,novagui_widget_test.exe |
+            ForEach-Object { Copy-Item x64/*.dll $_.DirectoryName }
+          'GALLIUM_DRIVER=llvmpipe' >> $env:GITHUB_ENV
+          '::notice::novagui.dialogs requires interactive Windows shell automation and is excluded here. Run ctest -L interactive on a Windows desktop.'
+          'Excluded **novagui.dialogs** (requires interactive Windows desktop). Run locally with `ctest -L interactive`.' >> $env:GITHUB_STEP_SUMMARY
+      - name: Desktop tests
+        shell: bash
+        run: |
+          display=()
+          if [[ "$RUNNER_OS" == Linux ]]; then
+            display=(xvfb-run -a -s "-screen 0 1920x1080x24")
+          fi
+          "${display[@]}" ctest --test-dir build/ci -C "$CFG" -L desktop -LE interactive --no-tests=error --output-on-failure --output-junit desktop.xml | tee desktop.log
+          if grep -q 'Skipped' desktop.log; then
+            echo "::warning::Desktop tests skipped. See job summary and LastTest.log."
+            grep 'Skipped' desktop.log >> "$GITHUB_STEP_SUMMARY"
+          fi
+      - name: Install and consume
+        if: always()
+        shell: bash
+        run: |
+          cmake --install build/ci --config $CFG --prefix "$RUNNER_TEMP/sdk"
+          cmake -S "$RUNNER_TEMP/sdk/share/NovaGUI/consumer" -B build/client ${{ matrix.flags }} -DCMAKE_BUILD_TYPE=$CFG -DCMAKE_PREFIX_PATH="$RUNNER_TEMP/sdk"
+          cmake --build build/client --config $CFG --parallel 2
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: evidence-${{ matrix.platform }}-${{ matrix.config }}
+          path: |
+            build/ci/Testing/Temporary/LastTest.log
+            build/ci/*.xml
+            build/ci/CMakeCache.txt
+  sanitizers:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - run: sudo apt-get update && sudo apt-get install -y xorg-dev libgl1-mesa-dev
+      - run: cmake -S . -B build/san -DCMAKE_BUILD_TYPE=Debug -DCMAKE_CXX_COMPILER=clang++ -DCMAKE_CXX_FLAGS="-fsanitize=address,undefined -fno-sanitize-recover=all" -DBUILD_TESTING=ON
+      - run: cmake --build build/san --parallel 3
+      - run: ctest --test-dir build/san --output-on-failure

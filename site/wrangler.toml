@@ -1,0 +1,9 @@
+name = "novagui-docs"
+compatibility_date = "2025-09-01"
+workers_dev = false
+routes = [{ pattern = "novagui.mustafahashim.com", custom_domain = true }]
+
+[assets]
+directory = "./.vitepress/dist"
+html_handling = "auto-trailing-slash"
+not_found_handling = "404-page"

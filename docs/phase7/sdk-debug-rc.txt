@@ -1,0 +1,28 @@
+Internal ctest changing into directory: [source]/build/sdk-debug
+Test project [source]/build/sdk-debug
+      Start  1: novagui.foundation
+ 1/11 Test  #1: novagui.foundation ...............   Passed    0.24 sec
+      Start  2: novagui.clipboard
+ 2/11 Test  #2: novagui.clipboard ................   Passed    0.02 sec
+      Start  3: novagui.graphics_core
+ 3/11 Test  #3: novagui.graphics_core ............   Passed    0.74 sec
+      Start  4: novagui.graphics_legacy
+ 4/11 Test  #4: novagui.graphics_legacy ..........   Passed    0.63 sec
+      Start  5: novagui.layout
+ 5/11 Test  #5: novagui.layout ...................   Passed    0.02 sec
+      Start  6: novagui.widgets
+ 6/11 Test  #6: novagui.widgets ..................   Passed    0.15 sec
+      Start  7: novagui.widgets_core
+ 7/11 Test  #7: novagui.widgets_core .............   Passed    0.56 sec
+      Start  8: novagui.widgets_legacy
+ 8/11 Test  #8: novagui.widgets_legacy ...........   Passed    0.55 sec
+      Start  9: novagui.accessibility
+ 9/11 Test  #9: novagui.accessibility ............   Passed    4.65 sec
+      Start 10: novagui.dialogs
+10/11 Test #10: novagui.dialogs ..................   Passed    2.87 sec
+      Start 11: novagui.semantics
+11/11 Test #11: novagui.semantics ................   Passed    1.13 sec
+
+100% tests passed, 0 tests failed out of 11
+
+Total Test time (real) =  11.58 sec
