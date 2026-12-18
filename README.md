@@ -2,7 +2,9 @@
 
 NovaGUI is an independent C++20 immediate-mode desktop GUI framework. It uses GLFW for windows and input, OpenGL for graphics and a compiled text stack for Unicode. The 2.0 feature set is frozen. Windows x64 beta archives are unsigned. Verify the SHA-256 manifest before extraction.
 
-**Official website** [novagui.mustafahashim.com](https://novagui.mustafahashim.com)
+[Download the public beta](https://novagui.mustafahashim.com/download) ? [GitHub pre-release](https://github.com/iimofo/NovaGUI/releases/tag/v2.0.0-beta.1) ? [Documentation](https://novagui.mustafahashim.com/)
+
+Choose the Windows x64 LLVM-MinGW Debug or Release SDK, or download the applications to try the demos. For MSVC, Linux and macOS, build from source. Windows MCP is experimental, disabled by default and available separately.
 
 ## What's new in NovaGUI 2.0
 
@@ -20,7 +22,7 @@ NovaGUI is an independent C++20 immediate-mode desktop GUI framework. It uses GL
 | **Charts** | **Right-to-left layout** |
 | ![Chart examples](docs/phase5/gallery-charts.png) | ![Right-to-left widgets](docs/phase5/gallery-rtl.png) |
 
-[Release status](PHASE7.md) · [Release notes](RELEASE_NOTES.md) · [SDK guide](site/install.md) · [Framework guide](site/guide.md) · [Migration from 1.0](site/migration.md) · [Changelog](CHANGELOG.md)
+[Validation history](PHASE7.md) · [Release notes](RELEASE_NOTES.md) · [SDK guide](site/install.md) · [Framework guide](site/guide.md) · [Migration from 1.0](site/migration.md) · [Changelog](CHANGELOG.md)
 
 ## Install and run an independent consumer
 
@@ -45,7 +47,7 @@ target_link_libraries(my_app PRIVATE NovaGUI::NovaGUI)
 
 Keep `#include <tinygui.h>` and `tinygui::`. Use `<novagui/version.h>` for the full prerelease version. The [FetchContent example](examples/fetch/CMakeLists.txt) builds from local sources. [Packaging notes](packaging/README.md) describe experimental recipes and the shared-library boundary. See [third-party notices](THIRD_PARTY.md).
 
-All 15 jobs in the [SDK matrix](https://github.com/iimofo/NovaGUI/actions/runs/50241744856) passed at `d9741ac`. Windows Server 2022 used Mesa and ran 10 MSVC and 11 LLVM-MinGW tests per configuration. Native dialogs ran on a local Windows desktop only. Ubuntu 24.04 ran nine tests each with GCC and Clang under Xvfb per configuration, plus five sanitizer tests in Debug. macOS ARM64, Intel and ARM64 shared builds passed the headless and SDK consumer checks. Each macOS job skipped four Core and Legacy graphics and widget tests because GLFW could not obtain an accelerated OpenGL pixel format. Native macOS rendering remains unverified. Windows MCP is experimental, disabled by default and separately packaged. See [accessibility and automation](site/platform.md).
+All 15 jobs in the [SDK matrix](https://github.com/iimofo/NovaGUI/actions/runs/50245190970) passed at `8991144`. Windows Server 2022 used Mesa and ran 10 MSVC and 11 LLVM-MinGW tests per configuration. Native dialogs ran on a local Windows desktop only. Ubuntu 24.04 ran nine tests each with GCC and Clang under Xvfb per configuration, plus five sanitizer tests in Debug. macOS ARM64, Intel and ARM64 shared builds passed the headless and SDK consumer checks. Each macOS job skipped four Core and Legacy graphics and widget tests because GLFW could not obtain an accelerated OpenGL pixel format. Native macOS rendering remains unverified. Clean Windows machine testing, physical Linux and MSVC desktop coverage, multi-monitor DPI, real IME and screen-reader tests remain outstanding. See [accessibility and automation](site/platform.md).
 
 ## Build the manual locally
 
