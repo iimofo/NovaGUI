@@ -8,7 +8,9 @@
 - [x] Prepare desktop CI, manual artifact workflow, migration guide, generated reference and local VitePress site.
 - [x] Record licensing inventory, package assembly, import scanning and checksum procedure.
 
-## Before publication
+## Release record and outstanding checks
+
+The owner approved publication from `8991144` with the documented limitations. Unchecked tests remain outstanding.
 
 - [x] Reviewed all 15 [SDK matrix](https://github.com/iimofo/NovaGUI/actions/runs/50241744856) jobs at d9741ac, including Apple Silicon, Intel and shared builds. Four desktop cases were skipped per macOS job. Windows native dialogs ran locally only.
 - [ ] Confirm desktop framebuffer, native clipboard, Unicode editing and font fallback. Repeat 100–200% DPI, monitor transitions, minimized windows and both GL contexts on real desktops.
@@ -19,7 +21,7 @@
 - [x] Review native pins, advisories, replacement images, embedded font, runtime notices and inventory scope. See THIRD_PARTY.md.
 - [ ] Confirm the final manifest on the clean machine and accept unsigned distribution or sign and regenerate all affected inventories and hashes.
 - [ ] Review rendered guide, API links, website base path, accessibility and visual presentation. Keep downloads unpublished until real assets exist.
-- [ ] Obtain explicit owner approval for release scope, public distribution, version tag, branch integration, artifact publication and website deployment.
+- [x] Obtain explicit owner approval for release scope, public distribution, version tag, branch integration, artifact publication and website deployment.
 
 ## Reproduction
 

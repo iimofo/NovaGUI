@@ -1,6 +1,6 @@
-# NovaGUI 2.0.0-beta.1 · local release candidate
+# NovaGUI 2.0.0-beta.1 · validation history
 
-**Decision: hold public release.** Work started on development/v2 at c6f4e3c. The 2.0 feature freeze remains in force. No published package, tag, site, merge or remote release is part of this checkpoint. See [release notes](RELEASE_NOTES.md) and [remaining gates](RELEASE_CHECKLIST.md).
+[The public pre-release](https://github.com/iimofo/NovaGUI/releases/tag/v2.0.0-beta.1) is available from `8991144`. The earlier measurements below are historical. See the [release notes](RELEASE_NOTES.md) for current limitations.
 
 ## Beta checkpoint on 18 December 2026
 
