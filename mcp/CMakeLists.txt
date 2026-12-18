@@ -21,6 +21,6 @@ if(BUILD_TESTING AND NOVAGUI_TEST_GRAPHICS AND TARGET novagui_widget_gallery)
     if(NOVAGUI_NODE)
         add_test(NAME novagui.mcp COMMAND "${NOVAGUI_NODE}" "${PROJECT_SOURCE_DIR}/tests/mcp.mjs"
             $<TARGET_FILE:novagui-mcp> $<TARGET_FILE:novagui_widget_gallery>)
-        set_tests_properties(novagui.mcp PROPERTIES RUN_SERIAL TRUE TIMEOUT 60)
+        set_tests_properties(novagui.mcp PROPERTIES LABELS desktop RUN_SERIAL TRUE TIMEOUT 60)
     endif()
 endif()

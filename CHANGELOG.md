@@ -2,6 +2,7 @@
 
 ## 2.0.0-beta.1 — local candidate
 
+- Fixed Windows SDK macro conflicts with Theme::small() and supported asynchronous cancellation and theme parsing on older Apple libc++.
 - Prepared the documentation and generated API reference for https://novagui.mustafahashim.com/. SDK downloads remain on GitHub Releases.
 - Added a relocatable CMake SDK, separate build configurations, version header, standalone consumers, release scripts and a local developer website with generated reference.
 - Moved stb_image implementation into the library. Include a separate decoder if your code used internal vendor declarations. Public NovaGUI calls are unchanged.

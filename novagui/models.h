@@ -9,7 +9,12 @@
 #include <string>
 #include <string_view>
 #include <vector>
+#include <version>
+#if defined(__cpp_lib_jthread)
 #include <stop_token>
+#else
+#include <atomic>
+#endif
 #include <memory>
 namespace tinygui::ui {
 inline bool matchesText(std::string_view value, std::string_view query) {
@@ -46,7 +51,22 @@ struct Table {
   private:
     friend class AsyncQuery;
     struct Cancelled {};
-    void build(const Model &m, std::string_view filter, std::stop_token stop) {
+#if defined(__cpp_lib_jthread)
+    using StopToken = std::stop_token;
+    using StopSource = std::stop_source;
+#else
+    // Each submitted job retains its own flag even after the next request starts.
+    struct StopToken {
+        std::shared_ptr<std::atomic_bool> flag;
+        bool stop_requested() const { return flag && flag->load(std::memory_order_relaxed); }
+    };
+    struct StopSource {
+        StopToken token{std::make_shared<std::atomic_bool>(false)};
+        StopToken get_token() const { return token; }
+        void request_stop() { token.flag->store(true, std::memory_order_relaxed); }
+    };
+#endif
+    void build(const Model &m, std::string_view filter, StopToken stop) {
         if (column >= int(m.headers.size()))
             column = -1;
         const void *owner = m.identity ? m.identity : &m;

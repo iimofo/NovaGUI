@@ -4,6 +4,10 @@
 #include <algorithm>
 #include <cmath>
 #include <string>
+// Windows RPC headers define small as char, including at Theme::small() call sites.
+#if defined(_WIN32) && defined(small)
+#undef small
+#endif
 struct GLFWwindow;
 namespace tinygui::ui {
 enum class Scheme { Light, Dark, System, HighContrast };

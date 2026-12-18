@@ -34,14 +34,30 @@ jobs:
         run: |
           cmake -S . -B build/ci ${{ matrix.flags }} -DCMAKE_BUILD_TYPE=$CFG -DBUILD_TESTING=ON -DNOVAGUI_TEST_GRAPHICS=ON
           cmake --build build/ci --config $CFG --parallel 3
+      - name: Headless tests
+        shell: bash
+        run: ctest --test-dir build/ci -C "$CFG" -LE desktop --no-tests=error --output-on-failure --output-junit headless.xml
+      - name: Install app-local Mesa llvmpipe for Windows tests
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          Invoke-WebRequest https://github.com/pal1000/mesa-dist-win/releases/download/26.3.1/mesa3d-26.3.1-release-msvc.7z -OutFile mesa.7z
+          if ((Get-FileHash mesa.7z).Hash -ne '64e84cf13d67dd354640bf443ed0445e6a83afd06a5729f0750b3744d633b3f1') { throw 'Mesa checksum mismatch' }
+          7z x mesa.7z x64/opengl32.dll x64/libgallium_wgl.dll
+          if ($LASTEXITCODE) { throw 'Mesa extraction failed' }
+          Get-ChildItem build/ci -Recurse -Include novagui_graphics_smoke.exe,novagui_widget_gallery.exe,novagui_widget_test.exe |
+            ForEach-Object { Copy-Item x64/*.dll $_.DirectoryName }
+          'GALLIUM_DRIVER=llvmpipe' >> $env:GITHUB_ENV
+          '::notice::novagui.dialogs requires interactive Windows shell automation and is excluded here. Run ctest -L interactive on a Windows desktop.'
+          'Excluded **novagui.dialogs** (requires interactive Windows desktop). Run locally with `ctest -L interactive`.' >> $env:GITHUB_STEP_SUMMARY
       - name: Desktop tests
         shell: bash
         run: |
+          display=()
           if [[ "$RUNNER_OS" == Linux ]]; then
-            xvfb-run -a -s "-screen 0 1920x1080x24" ctest --test-dir build/ci -C $CFG --output-on-failure
-          else
-            ctest --test-dir build/ci -C $CFG --output-on-failure
+            display=(xvfb-run -a -s "-screen 0 1920x1080x24")
           fi
+          "${display[@]}" ctest --test-dir build/ci -C "$CFG" -L desktop -LE interactive --no-tests=error --output-on-failure --output-junit desktop.xml
       - name: Install and consume
         if: always()
         shell: bash
@@ -55,6 +71,7 @@ jobs:
           name: evidence-${{ matrix.platform }}-${{ matrix.config }}
           path: |
             build/ci/Testing/Temporary/LastTest.log
+            build/ci/*.xml
             build/ci/CMakeCache.txt
   sanitizers:
     runs-on: ubuntu-24.04

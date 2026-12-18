@@ -17,11 +17,11 @@ struct AsyncQuery::Impl {
     struct Job {
         Key key;
         Model model;
-        std::stop_token stop;
+        Table::StopToken stop;
     };
     std::mutex mutex;
     std::condition_variable cv;
-    std::stop_source cancel;
+    Table::StopSource cancel;
     std::optional<Key> requested;
     std::optional<Job> next;
     std::optional<Table> result;
@@ -89,7 +89,7 @@ bool AsyncQuery::refresh(Table &t, const Model &m, std::string_view filter) {
     std::lock_guard lock(p.mutex);
     if (p.requested != k) {
         p.cancel.request_stop();
-        p.cancel = std::stop_source{};
+        p.cancel = Table::StopSource{};
         p.result.reset();
         p.failure = {};
         p.next.reset();

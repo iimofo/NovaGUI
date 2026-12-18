@@ -7,6 +7,22 @@
 namespace tinygui::ui {
 Scheme systemScheme();
 namespace {
+template<class T>
+std::from_chars_result parseNumber(std::string_view s, T &value) {
+    auto first = s.data(), last = first + s.size();
+    if constexpr (requires { std::from_chars(first, last, value); }) {
+        return std::from_chars(first, last, value);
+    } else {
+        // Older libc++ deletes the floating-point overload. Keep JSON locale-independent.
+        auto token = s.substr(0, s.find_first_not_of("0123456789.eE+-"));
+        std::istringstream input{std::string(token)};
+        input.imbue(std::locale::classic());
+        if (!(input >> value) || !input.eof() ||
+            (value == 0 && token.substr(0, token.find_first_of("eE")).find_first_of("123456789") != token.npos))
+            return {first, std::errc::invalid_argument};
+        return {first + token.size(), {}};
+    }
+}
 Color hex(unsigned n) {
     return {((n >> 16) & 255) / 255.f, ((n >> 8) & 255) / 255.f, (n & 255) / 255.f};
 }
@@ -120,7 +136,7 @@ bool importTheme(std::string_view s, Theme &theme) {
             (s.size() > 1 && s.front() == '0' && s[1] >= '0' && s[1] <= '9'))
             return false;
         float v;
-        auto [ptr, err] = std::from_chars(s.data(), s.data() + s.size(), v);
+        auto [ptr, err] = parseNumber(s, v);
         auto token = s.substr(0, ptr - s.data());
         if (token.find(".e") != s.npos || token.find(".E") != s.npos)
             return false;
