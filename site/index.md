@@ -26,6 +26,6 @@ features:
     link: /performance
 ---
 
-## 2.0.0-beta.1 · Local candidate
+## 2.0.0-beta.1 · Public beta review
 
-Windows x64 with LLVM-MinGW has local test evidence. Other toolchains and operating systems await verification. [Review distribution status](./download.md).
+All 15 jobs in the [SDK matrix](https://github.com/iimofo/NovaGUI/actions/runs/50241744856) passed at `d9741ac`. Windows Server 2022 used Mesa and ran 10 MSVC and 11 LLVM-MinGW tests per configuration. Native dialogs ran on a local Windows desktop only. Ubuntu 24.04 ran nine tests each with GCC and Clang under Xvfb per configuration, plus five sanitizer tests in Debug. macOS ARM64, Intel and ARM64 shared builds passed the headless and SDK consumer checks. Each macOS job skipped four Core and Legacy graphics and widget tests because GLFW could not obtain an accelerated OpenGL pixel format. Native macOS rendering remains unverified. Windows archives are unsigned. Windows MCP is experimental and disabled by default. [Review distribution status](./download.md).

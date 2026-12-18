@@ -1,6 +1,6 @@
 # Install the SDK
 
-Use CMake 3.24 or newer, Git, C and C++20 compilers and OpenGL development files. The Windows candidate uses LLVM-MinGW x64 UCRT and Ninja. On Linux install X11 and OpenGL headers (Debian packages `xorg-dev libgl1-mesa-dev`). On macOS install Xcode command line tools. Linux, macOS and MSVC remain pending.
+Use CMake 3.24 or newer, Git, C and C++20 compilers and OpenGL development files. The Windows candidate uses LLVM-MinGW x64 UCRT and Ninja. On Linux install X11 and OpenGL headers (Debian packages `xorg-dev libgl1-mesa-dev`). On macOS install Xcode command line tools. All 15 jobs in the [SDK matrix](https://github.com/iimofo/NovaGUI/actions/runs/50241744856) passed at `d9741ac`. Windows Server 2022 used Mesa and ran 10 MSVC and 11 LLVM-MinGW tests per configuration. Native dialogs ran on a local Windows desktop only. Ubuntu 24.04 ran nine tests each with GCC and Clang under Xvfb per configuration, plus five sanitizer tests in Debug. macOS ARM64, Intel and ARM64 shared builds passed the headless and SDK consumer checks. Each macOS job skipped four Core and Legacy graphics and widget tests because GLFW could not obtain an accelerated OpenGL pixel format. Native macOS rendering remains unverified. For MSVC, build from source. The Windows archives target LLVM-MinGW x64 UCRT.
 
 ## Build from a local source tree
 

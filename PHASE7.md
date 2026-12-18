@@ -2,7 +2,21 @@
 
 **Decision: hold public release.** Work started on development/v2 at c6f4e3c. The 2.0 feature freeze remains in force. No published package, tag, site, merge or remote release is part of this checkpoint. See [release notes](RELEASE_NOTES.md) and [remaining gates](RELEASE_CHECKLIST.md).
 
-## Evidence and platform matrix
+## Beta checkpoint on 18 December 2026
+
+All 15 jobs in the [SDK matrix](https://github.com/iimofo/NovaGUI/actions/runs/50241744856) passed at `d9741ac`. Windows MSVC and LLVM-MinGW used Mesa. Linux GCC and Clang used Xvfb. macOS ARM64, Intel and ARM64 shared builds passed the headless and SDK consumer checks. Each macOS job skipped four Core and Legacy graphics and widget tests because GLFW could not obtain an accelerated OpenGL pixel format. Native macOS rendering remains unverified.
+
+| Job | CTest results per configuration |
+| --- | --- |
+| Windows MSVC | 10 passed |
+| Windows LLVM-MinGW | 11 passed including MCP |
+| Ubuntu GCC and Clang | 9 passed |
+| Ubuntu sanitizers | 5 passed in Debug |
+| macOS ARM64, Intel and ARM64 shared | 5 passed and 4 skipped |
+
+Windows native dialogs require an interactive session. They passed locally with LLVM-MinGW and were excluded from hosted runs. The clipboard test uses GLFW Null. Real desktop and clean VM checks remain open.
+
+## Historical evidence from 14 December 2026
 
 Local host on 14 December 2026 was Windows 11 Pro x64, LLVM-MinGW 20251021 UCRT Clang 21.1.4, C++20, CMake 3.31.8, Ninja, GLFW 3.4 Win32/WGL, NVIDIA 617.42 and Node 26.13.0. The desktop tests reported Core 3.3.0, Legacy 4.6.0, Segoe UI Variable and 1.25 × 1.25 framebuffer density. Tests use the embedded Noto Sans fallback, Unicode editing and mixed-direction layout. The clipboard round trip uses the GLFW Null platform. Native clipboard and a new multi-monitor DPI sweep remain outstanding.
 
@@ -16,15 +30,7 @@ Local host on 14 December 2026 was Windows 11 Pro x64, LLVM-MinGW 20251021 UCRT 
 
 All five runs used the updated FreeType sources. 58 executions cover 12 distinct test cases. Cases include foundation, clipboard, graphics_core, graphics_legacy, layout, widgets, widgets_core, widgets_legacy, accessibility, dialogs, semantics and optional mcp. Raw local logs are in `build/<tree>-rc.txt` and `build/<tree>/Testing/Temporary/LastTest.log`. Rebuild instructions are in README.md. For sanitizers apply `-fsanitize=address,undefined -fno-sanitize-recover=all` to C and C++ without static runtime flags, add `-Wall -Wextra` to C++ and put the matching Clang runtime DLLs on PATH. No sanitizer reports or compiler warnings appeared in the final instrumented build and tests. HarfBuzz issues an upstream CMake maintenance warning. The instrumented tests do not establish leak or race freedom.
 
-| Platform | Status |
-| --- | --- |
-| Windows x64 LLVM-MinGW | Local build, link, desktop, install and consumer evidence above |
-| Windows x64 MSVC | Pending windows-2022 CI and physical desktop |
-| Linux x64 GCC and Clang | Pending ubuntu-24.04 CI with Xvfb and native desktop |
-| Apple Clang arm64 and x64 | Pending macos-15 and macos-15-intel CI and native desktop |
-| Unix shared | Experimental Apple arm64 CI configuration only. No measured size or runtime evidence |
-
-The Windows host lacks a current native MSVC setup, WSL installation, macOS and a clean Windows VM. GitHub workflows are prepared locally. Actionlint 1.7.12 passed. No hosted jobs ran. Hosted graphics availability is an open condition. A missing context must remain a visible failure.
+The historical measurements above predate the hosted SDK matrix.
 
 ## Stability and security audit
 
@@ -36,9 +42,9 @@ The Windows host lacks a current native MSVC setup, WSL installation, macOS and 
 | Models and concurrency | A throwing provider previously left the new query key cached against a partial index. Cache validity now follows successful completion. A regression test retries the same query. Async jobs use mutex-protected handoff, cancellation and joining. Providers still own immutable backing data, must tolerate worker access and must not block destruction. No ThreadSanitizer result. |
 | Input and lifetime | The router tracks IDs and consumes queued events by priority. Tests cover focus expiry, capture, overlays, disabled controls and modal isolation. Applications retain state, supply stable IDs and forward callbacks once. Full permutations, live IME and screen readers remain open. |
 | MCP | Default build excludes MCP. The optional gallery starts disconnected. Local Windows pipes restrict access to the user SID and reject remote clients. JSON checks depth, duplicate keys, schema, sizes and supported operations. Read-only and interactive tests cover sensitive fields, capture denial, disabled nodes, modal isolation and invalid arguments. Same-user processes are trusted. Public labels, geometry, row counts and custom pixels can expose information. Use disposable data. No independent penetration or prolonged load test. |
-| Dependencies | Pinned bundled FreeType moved from 2.14.3 to 2.15.0 following the [upstream security fixes](https://github.com/freetype/freetype/blob/VER-2-15-0/docs/CHANGES) including CVE-2026-95512. The 12.3.2 HarfBuzz pin is above the affected range for [CVE-2026-22693](https://nvd.nist.gov/vuln/detail/CVE-2026-22693). Local source overrides bypass CMake download verification. Verify origins before distributing. Use trusted images and fonts. The review is selective and needs a release-time advisory rescan. |
+| Dependencies | Pinned bundled FreeType moved from 2.14.3 to 2.15.0 following the [upstream security fixes](https://github.com/freetype/freetype/blob/VER-2-15-0/docs/CHANGES) including CVE-2026-95512. The 12.3.2 HarfBuzz pin is above the affected range for [CVE-2026-22693](https://nvd.nist.gov/vuln/detail/CVE-2026-22693). Local source overrides bypass CMake download verification. Verify origins before distributing. Use trusted images and fonts. See the subsequent release review in THIRD_PARTY.md. |
 
-[Third-party notices](THIRD_PARTY.md) cover GLFW, FreeType, HarfBuzz, utf8proc, SheenBidi, Noto Sans, stb_image, optional JSON and LLVM-MinGW runtime code. The font hash matched the checked-in record. Do not redistribute system fonts. Runtime notices, JPEG provenance and inventory completeness still require release review.
+[Third-party notices](THIRD_PARTY.md) cover GLFW, FreeType, HarfBuzz, utf8proc, SheenBidi, Noto Sans, stb_image, optional JSON and LLVM-MinGW runtime code. The font hash matched the checked-in record. Do not redistribute system fonts. See [the distribution review](THIRD_PARTY.md) for the updated licenses and asset provenance.
 
 ## SDK and distribution
 
@@ -52,7 +58,7 @@ Run tools/package.ps1 on a clean revision after configuring the trees described 
 
 ## Documentation
 
-The VitePress site lives under site with a /NovaGUI/ base, automatic light and dark appearance, original Phase 5 images, source-backed examples and a Doxygen reference. Reproduce with npm ci and the build commands in README.md. The local Doxygen binary was 1.18.0. VitePress 1.6.4 produced three npm audit findings. The lockfile now uses 2.0.0-alpha.21 for the static build only. The prerelease toolchain warrants repeat validation. The candidate workflow prepares an artifact and has no deployment step.
+The VitePress site lives under site with the domain root as its base, automatic light and dark appearance, original Phase 5 images, source-backed examples and a Doxygen reference. Reproduce with npm ci and the build commands in README.md. The local Doxygen binary was 1.18.0. VitePress 1.6.4 produced three npm audit findings. The lockfile now uses 2.0.0-alpha.21 for the static build only. The prerelease toolchain warrants repeat validation. The candidate workflow prepares an artifact and has no deployment step.
 
 A clean npm install audited 107 packages with zero reported vulnerabilities. The build produced 365 API HTML files and 14 VitePress pages including the 404 page. The local checker resolved 371 page and asset references. It does not validate external URLs or every internal Doxygen anchor.
 

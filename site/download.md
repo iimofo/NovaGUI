@@ -1,5 +1,17 @@
-# Downloads
+# NovaGUI 2.0.0-beta.1 downloads
 
-**2.0.0-beta.1 is a local candidate.** No public release downloads have been published. [Build from a local checkout](./install.md) or check [GitHub Releases](https://github.com/iimofo/NovaGUI/releases) for published SDKs.
+Choose the SDK that matches your build configuration. Windows binaries use LLVM-MinGW 20251021 x64 UCRT. Keep Debug and Release in separate directories. For MSVC, Linux or macOS, [build from source](./install.md).
 
-Candidate artifacts cover separate Windows x64 Debug and Release SDKs, applications, source and an experimental MCP kit. Verify each ZIP against the matching SHA256SUMS file before use. A checksum checks integrity and does not authenticate a publisher.
+Downloads are pending approval. Check [GitHub Releases](https://github.com/iimofo/NovaGUI/releases) for published assets.
+
+## Verify before extraction
+
+Run `Get-FileHash -Algorithm SHA256 <path-to-zip>` in PowerShell and compare the entire hash with the matching filename in SHA256SUMS. Discard a mismatched ZIP. The archives are unsigned. Checksums verify integrity, not publisher identity.
+
+Run applications from the extracted `bin` directory with the included images. MCP is experimental and disabled by default. Only use trusted local clients and disposable data.
+
+All 15 jobs in the [SDK matrix](https://github.com/iimofo/NovaGUI/actions/runs/50241744856) passed at `d9741ac`. Windows Server 2022 used Mesa and ran 10 MSVC and 11 LLVM-MinGW tests per configuration. Native dialogs ran on a local Windows desktop only. Ubuntu 24.04 ran nine tests each with GCC and Clang under Xvfb per configuration, plus five sanitizer tests in Debug. macOS ARM64, Intel and ARM64 shared builds passed the headless and SDK consumer checks. Each macOS job skipped four Core and Legacy graphics and widget tests because GLFW could not obtain an accelerated OpenGL pixel format. Native macOS rendering remains unverified.
+
+## Website notices
+
+[Inter](./Inter-OFL.txt) · [VitePress](./VitePress-LICENSE.txt) · [Vue](./Vue-LICENSE.txt) · [MiniSearch](./MiniSearch-LICENSE.txt)

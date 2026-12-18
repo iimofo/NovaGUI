@@ -1,8 +1,8 @@
 # NovaGUI 2.0.0-beta.1
 
-NovaGUI is an independent C++20 immediate-mode desktop GUI framework. It uses GLFW for windows and input, OpenGL for graphics and a compiled text stack for Unicode. The 2.0 feature set is frozen. This local candidate has no public download or registry release.
+NovaGUI is an independent C++20 immediate-mode desktop GUI framework. It uses GLFW for windows and input, OpenGL for graphics and a compiled text stack for Unicode. The 2.0 feature set is frozen. Windows x64 beta archives are unsigned. Verify the SHA-256 manifest before extraction.
 
-**Official website** ? [novagui.mustafahashim.com](https://novagui.mustafahashim.com)
+**Official website** [novagui.mustafahashim.com](https://novagui.mustafahashim.com)
 
 ## What's new in NovaGUI 2.0
 
@@ -45,7 +45,7 @@ target_link_libraries(my_app PRIVATE NovaGUI::NovaGUI)
 
 Keep `#include <tinygui.h>` and `tinygui::`. Use `<novagui/version.h>` for the full prerelease version. The [FetchContent example](examples/fetch/CMakeLists.txt) builds from local sources. [Packaging notes](packaging/README.md) describe experimental recipes and the shared-library boundary. See [third-party notices](THIRD_PARTY.md).
 
-Windows x64 LLVM-MinGW is locally tested. Linux, macOS and native MSVC await verification. Windows MCP is experimental, disabled by default and separately packaged. See [accessibility and automation](site/platform.md).
+All 15 jobs in the [SDK matrix](https://github.com/iimofo/NovaGUI/actions/runs/50241744856) passed at `d9741ac`. Windows Server 2022 used Mesa and ran 10 MSVC and 11 LLVM-MinGW tests per configuration. Native dialogs ran on a local Windows desktop only. Ubuntu 24.04 ran nine tests each with GCC and Clang under Xvfb per configuration, plus five sanitizer tests in Debug. macOS ARM64, Intel and ARM64 shared builds passed the headless and SDK consumer checks. Each macOS job skipped four Core and Legacy graphics and widget tests because GLFW could not obtain an accelerated OpenGL pixel format. Native macOS rendering remains unverified. Windows MCP is experimental, disabled by default and separately packaged. See [accessibility and automation](site/platform.md).
 
 ## Build the manual locally
 
@@ -62,7 +62,7 @@ npx wrangler@4 deploy --dry-run
 npx wrangler@4 deploy
 ```
 
-Only the last command publishes. The local `wrangler.toml` configures the `novagui-docs` Worker to serve only `.vitepress/dist`. Cloudflare provisions DNS and TLS for the configured custom domain. Verify `novagui.mustafahashim.com` under Workers & Pages ? novagui-docs ? Settings ? Domains & Routes.
+Only the last command publishes. The local `wrangler.toml` configures the `novagui-docs` Worker to serve only `.vitepress/dist`. Cloudflare provisions DNS and TLS for the configured custom domain. Verify `novagui.mustafahashim.com` under Workers & Pages → novagui-docs → Settings → Domains & Routes.
 
 ## Widget Gallery
 

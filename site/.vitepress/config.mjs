@@ -16,6 +16,6 @@ export default defineConfig({
     sidebar:[{text:'Develop · 2.0.0-beta.1',items:pages.slice(0,7)},
              {text:'Project',items:pages.slice(7)}],
     socialLinks:[{icon:'github',link:'https://github.com/iimofo/NovaGUI'}],
-    search:{provider:'local'},footer:{message:'NovaGUI · MIT licensed · Local beta candidate'}
+    search:{provider:'local'},footer:{message:'NovaGUI · MIT licensed · 2.0.0-beta.1'}
   }
 })

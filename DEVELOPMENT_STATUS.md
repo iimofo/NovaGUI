@@ -99,7 +99,7 @@ The eight cases above were verified on Windows for Phase 5. The following notes 
 
 The additional HarfBuzz OpenType fixture check passed in both configurations. Desktop runs used GLFW 3.4, NVIDIA driver 617.42, and 125% scaling. Native context versions were OpenGL 3.3 Core and OpenGL 4.6 compatibility. The automated clipboard test uses GLFW's in-memory Null backend. A Windows MCP capture separately shows mixed-direction text pasted into the live multiline editor. The outside-popup click was observed to dismiss the popup without activating the underlying clear button.
 
-Local screenshot artifacts are under `build/unicode-release/`: `unicode-showcase.png`, `unicode-selection.png`, `unicode-popup.png`, `unicode-modal.png`, and `unicode-clipboard.png`. Build outputs and screenshots are ignored by Git. Reproduce the visual states with the showcase if those files are unavailable. The Phase 3 results above are specific to Windows. Linux, macOS, and native MSVC execution remain unverified.
+Local screenshot artifacts are under `build/unicode-release/`: `unicode-showcase.png`, `unicode-selection.png`, `unicode-popup.png`, `unicode-modal.png`, and `unicode-clipboard.png`. Build outputs and screenshots are ignored by Git. Reproduce the visual states with the showcase if those files are unavailable. The Phase 3 results above are specific to Windows. See [the beta matrix](PHASE7.md) for subsequent hosted checks and graphics skips.
 
 ## Compatibility and known limits
 
